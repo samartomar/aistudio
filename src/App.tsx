@@ -651,6 +651,7 @@ export default function App() {
               ) : store.activePlace === 'record' ? (
                 <OverviewView
                   store={store}
+                  theme={isDark ? 'dark' : 'light'}
                   staticData={STATIC_WORKBENCH_DATA}
                   projectWord={projectWord}
                   onNavigate={handleSelectPlace}

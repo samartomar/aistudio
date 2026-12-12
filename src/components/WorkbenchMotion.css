@@ -1,0 +1,116 @@
+@font-face {
+  font-family: 'Plex';
+  src: url('/assets/workbench/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+.workbench-motion {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--workbench-motion-border);
+  border-radius: var(--radius-lg);
+  background: var(--workbench-motion-background);
+}
+
+.workbench-motion[data-theme='dark'] {
+  --workbench-motion-background: radial-gradient(ellipse at 76% 52%, #1a1f2c 0%, #0f121a 48%, #0b0d12 90%);
+  --workbench-motion-border: var(--color-dark-outline-variant);
+  --workbench-motion-control: #101013;
+  --workbench-motion-ink: var(--color-dark-on-surface);
+}
+
+.workbench-motion[data-theme='light'] {
+  --workbench-motion-background: #f6f2e8;
+  --workbench-motion-border: var(--color-light-outline-variant);
+  --workbench-motion-control: var(--color-light-surface-container-low);
+  --workbench-motion-ink: var(--color-light-on-surface);
+}
+
+.workbench-motion__ambient,
+.workbench-motion__foreground {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.workbench-motion__layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, min(56%, 46rem)) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding-inline: var(--spacing-gutter-xl);
+}
+
+.workbench-motion__copy {
+  z-index: 1;
+  min-width: 0;
+  padding-block: 30px 32px;
+}
+
+.workbench-motion__copy h1 {
+  font-size: clamp(2.125rem, 1.4rem + 2.2vw, 3.25rem);
+  line-height: 1.05;
+}
+
+.workbench-motion__diagram {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.workbench-motion__control {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 15px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  color: var(--workbench-motion-ink);
+  border: 1px solid var(--workbench-motion-border);
+  border-radius: 50%;
+  background: var(--workbench-motion-control);
+}
+
+.workbench-motion__control:hover {
+  border-color: currentColor;
+}
+
+.workbench-motion__control:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .workbench-motion__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: var(--spacing-gutter-lg);
+  }
+
+  .workbench-motion__copy {
+    padding-block: 20px 6px;
+  }
+
+  .workbench-motion__diagram {
+    height: 72px;
+  }
+
+  .workbench-motion__control {
+    inset-block-end: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workbench-motion__control {
+    display: none;
+  }
+}

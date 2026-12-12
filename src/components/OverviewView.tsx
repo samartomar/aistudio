@@ -27,9 +27,11 @@ import {
   UNKNOWN_POLICY,
 } from '../utils/workbenchLogic';
 import { FoldRegion, StateDot } from './UiPrimitives';
+import { WorkbenchMotion } from './WorkbenchMotion';
 
 interface OverviewViewProps {
   store: WorkbenchStore;
+  theme: 'dark' | 'light';
   staticData: WorkbenchStaticData;
   projectWord: ProjectActivityWord;
   onNavigate: (place: PlaceId) => void;
@@ -40,6 +42,7 @@ interface OverviewViewProps {
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
   store,
+  theme,
   staticData,
   projectWord,
   onNavigate,
@@ -112,13 +115,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         onChange={handleFileChange}
       />
 
-      {/* Hero Band */}
-      <section className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+      <WorkbenchMotion theme={theme} role={role} title={roleMeta.homeTitle}>
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-body text-label-sm font-medium uppercase tracking-wider text-light-primary dark:text-dark-primary">
             {roleMeta.label}
           </span>
-          <h1 className="font-display text-display-md text-light-on-surface dark:text-dark-on-surface">
+          <h1 id="overview-title" className="font-display text-light-on-surface dark:text-dark-on-surface">
             {roleMeta.title}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl">
@@ -128,7 +130,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
         {/* One main action or Condition box */}
         {nextAction && !nextAction.condition && nextAction.place && nextTargetMeta && (
-          <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div className="mt-5 grid justify-items-start gap-gutter-sm">
             <button
               type="button"
               onClick={() => onNavigate(nextAction.place!)}
@@ -141,7 +143,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 arrow_forward
               </span>
             </button>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex-1 min-w-[220px]">
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {nextAction.text}
             </p>
             {isAdmin && (
@@ -157,7 +159,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         )}
 
         {nextAction && nextAction.condition && (
-          <div className="rounded-md bg-warning/10 border border-warning/40 p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="mt-5 rounded-md bg-warning/10 border border-warning/40 p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
             <div className="flex flex-col gap-1">
               <span className="font-body text-label-sm font-semibold uppercase tracking-wider text-warning">
                 Condition
@@ -175,7 +177,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </button>
           </div>
         )}
-      </section>
+      </WorkbenchMotion>
 
       {/* What you can do here — Desks Grid */}
       <section aria-labelledby="heading-desks" className="flex flex-col gap-gutter-md">

@@ -213,11 +213,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => onSelectPlace('record')}
+            aria-label="AIHQ Workbench overview"
             className="flex items-center gap-2 text-left cursor-pointer group"
           >
-            <div className="w-7 h-7 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
-              <Icon name="deployed_code" size="sm" />
-            </div>
+            <span className="workbench-logo" aria-hidden="true"><i /><i /><i /></span>
             <div className="flex items-baseline gap-1.5 whitespace-nowrap">
               <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
                 AIHQ

@@ -236,6 +236,38 @@ html {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
+/* The three clipped layers of the approved AIHQ Workbench mark. */
+.workbench-logo {
+  --logo-top: #282622;
+  --logo-middle: #615e58;
+  --logo-bottom: #938f87;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 25px;
+  height: 25px;
+}
+
+.dark .workbench-logo {
+  --logo-top: #eef0f6;
+  --logo-middle: #c4c3cc;
+  --logo-bottom: #87888f;
+}
+
+.workbench-logo i {
+  position: absolute;
+  width: 15px;
+  height: 10px;
+  top: 3px;
+  left: 2px;
+  background: var(--logo-top);
+  transform: skewY(-24deg);
+  clip-path: polygon(0 0, 100% 0, 100% 63%, 44% 63%, 44% 100%, 0 100%);
+}
+
+.workbench-logo i:nth-child(2) { top: 9px; left: 6px; background: var(--logo-middle); }
+.workbench-logo i:nth-child(3) { top: 15px; left: 10px; background: var(--logo-bottom); }
+
 #root :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--workbench-focus);
   outline-offset: 3px;

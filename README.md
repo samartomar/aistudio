@@ -4,12 +4,16 @@ AI Studio and Codex share this React prototype through Git. Start from the lates
 
 Review the Admin Rules and review screen in [light mode](design/previews/rules-light.png) or [dark mode](design/previews/rules-dark.png).
 
+Use the **AIHQ Workbench** brand button to open the current role’s Overview. Compare its [light book](design/previews/overview-light.png) and [dark Intake scene](design/previews/overview-dark.png).
+
 ## Design assets
 
 | Change | Source |
 | --- | --- |
 | Theme colors, type and status tones | `src/index.css` maps the WS2 r8 palette to the React app’s existing Tailwind utilities. |
 | Workbench icons | The shared `Icon` component in `src/components/UiPrimitives.tsx` renders Workbench SVG paths for matching actions. Use names such as `wb:org` or `wb:policy` from `src/components/workbenchIconPaths.ts` for new controls. Other symbols keep the app’s existing Material Symbols treatment. |
+| Overview motion | `src/components/WorkbenchMotion.tsx` mounts the original [dark scene](src/approved/scene.js) and [light book](src/approved/book.js) from the same pinned UI revision. The dark scene includes its ambient canvas. The motion control remembers pause in this browser, and the renderers honor reduced motion. |
+| AIHQ logo | The persistent header uses the original three clipped layers. The mark and its two finishes are defined by `.workbench-logo` in `src/index.css`. |
 | Fonts | Inter and IBM Plex Mono are served locally from `public/assets/workbench/`, alongside their licenses. |
 | Original designs | The four `ws*.css` files under `public/assets/aistudio/` preserve the WS2 r8 reference styles. Their selectors target the original Workbench markup. |
 
