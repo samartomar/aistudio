@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   CatalogItem,
   UserDraft,
@@ -26,6 +26,30 @@ interface NodeHit {
   item?: CatalogItem;
 }
 
+function subscribeToTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
+function readMapColors(isDark: boolean) {
+  const style = getComputedStyle(document.documentElement);
+  const role = (name: string) =>
+    style.getPropertyValue(`--color-${isDark ? 'dark' : 'light'}-${name}`).trim();
+  return {
+    bg: role('surface-container-lowest'),
+    ink: role('on-surface'),
+    muted: role('on-surface-variant'),
+    accent: role('primary'),
+    edge: role('on-primary-container'),
+    framework: role('primary-container'),
+    hub: role('surface-container'),
+    stop: role('error'),
+    success: style.getPropertyValue('--semantic-success').trim(),
+    warn: style.getPropertyValue('--semantic-warning').trim(),
+  };
+}
+
 export const SetupMapCanvas: React.FC<SetupMapCanvasProps> = ({
   draft,
   staticData,
@@ -34,6 +58,8 @@ export const SetupMapCanvas: React.FC<SetupMapCanvasProps> = ({
   onSkipMap,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const isDark = useSyncExternalStore(subscribeToTheme, () => document.documentElement.classList.contains('dark'));
+  const colors = useMemo(() => readMapColors(isDark), [isDark]);
   const [zoom, setZoom] = useState(1);
   const [paused, setPaused] = useState(false);
   const [expandedHubs, setExpandedHubs] = useState<Record<string, boolean>>({});
@@ -205,13 +231,7 @@ export const SetupMapCanvas: React.FC<SetupMapCanvasProps> = ({
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const isDark = document.documentElement.classList.contains('dark');
-    const bg = isDark ? '#0B0C0E' : '#FBFBFD';
-    const ink = isDark ? '#F7F8F8' : '#111317';
-    const muted = isDark ? '#8A8F98' : '#5A606D';
-    const accent = isDark ? '#6C78E8' : '#4F5BD5';
-    const success = isDark ? '#34D399' : '#15803D';
-    const warn = isDark ? '#F59E0B' : '#B45309';
+    const { bg, ink, muted, accent, success, warn } = colors;
 
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
@@ -234,15 +254,11 @@ export const SetupMapCanvas: React.FC<SetupMapCanvasProps> = ({
       ctx.beginPath();
       ctx.moveTo(e.x1, e.y1);
       ctx.lineTo(e.x2, e.y2);
-      ctx.strokeStyle = e.active
-        ? isDark
-          ? 'rgba(108,120,232,0.55)'
-          : 'rgba(79,91,213,0.42)'
-        : isDark
-          ? 'rgba(255,255,255,0.1)'
-          : 'rgba(17,19,23,0.12)';
+      ctx.strokeStyle = e.active ? accent : ink;
+      ctx.globalAlpha = e.active ? 0.55 : 0.12;
       ctx.lineWidth = e.active ? 1.8 : 1;
       ctx.stroke();
+      ctx.globalAlpha = 1;
     }
 
     // Draw nodes
@@ -259,24 +275,24 @@ export const SetupMapCanvas: React.FC<SetupMapCanvasProps> = ({
       if (node.type === 'cli') {
         ctx.fillStyle = accent;
         ctx.fill();
-        ctx.strokeStyle = isDark ? '#C7CEFF' : '#333DA6';
+        ctx.strokeStyle = colors.edge;
         ctx.lineWidth = 2;
         ctx.stroke();
       } else if (node.type === 'fw') {
-        ctx.fillStyle = isDark ? '#1B1E36' : '#EEF0FD';
+        ctx.fillStyle = colors.framework;
         ctx.fill();
         ctx.strokeStyle = accent;
         ctx.lineWidth = 2;
         ctx.stroke();
       } else if (node.type === 'hub') {
-        ctx.fillStyle = isDark ? '#141518' : '#FFFFFF';
+        ctx.fillStyle = colors.hub;
         ctx.fill();
         ctx.strokeStyle = expandedHubs[node.id] ? success : muted;
         ctx.lineWidth = 1.6;
         ctx.stroke();
       } else if (node.type === 'item' && node.item) {
         const included = isItemIncludedAnywhere(node.item);
-        const stopColor = isDark ? '#F87171' : '#DC2626';
+        const stopColor = colors.stop;
         const dotColor =
           node.item.scanStatus === 'stop'
             ? stopColor
@@ -295,15 +311,15 @@ export const SetupMapCanvas: React.FC<SetupMapCanvasProps> = ({
       // Labels
       ctx.font =
         node.type === 'cli' || node.type === 'fw'
-          ? '600 11px "Instrument Sans", sans-serif'
-          : '500 10px "Instrument Sans", sans-serif';
+          ? '600 11px "Inter", sans-serif'
+          : '500 10px "Inter", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = ink;
       ctx.fillText(node.label, nx, ny + node.r + 14);
     }
 
     ctx.restore();
-  }, [nodesAndEdges, zoom, phase, paused, hoveredNode, selectedItem, expandedHubs, draft]);
+  }, [colors, isDark, nodesAndEdges, zoom, phase, paused, hoveredNode, selectedItem, expandedHubs, draft]);
 
   const toCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

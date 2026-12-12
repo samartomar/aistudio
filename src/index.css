@@ -1,26 +1,42 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "Inter";
+  src: url("/assets/workbench/inter-latin-variable-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/assets/workbench/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* Adaptive semantic status tokens so light and dark themes both maintain high contrast */
 :root {
-  --semantic-success: #15803D;
+  --workbench-focus: #5d4d86;
+  --semantic-success: #2d7a62;
   --semantic-on-success: #FFFFFF;
   --semantic-success-container: #ECFDF3;
   --semantic-on-success-container: #14532D;
 
-  --semantic-warning: #B45309;
+  --semantic-warning: #8c4b11;
   --semantic-on-warning: #FFFFFF;
   --semantic-warning-container: #FFFBEB;
   --semantic-on-warning-container: #78350F;
 }
 
 .dark {
-  --semantic-success: #34D399;
+  --workbench-focus: #b9adff;
+  --semantic-success: #55d1b4;
   --semantic-on-success: #052E1E;
   --semantic-success-container: #0B2619;
   --semantic-on-success-container: #86EFAC;
 
-  --semantic-warning: #F59E0B;
+  --semantic-warning: #f2b35b;
   --semantic-on-warning: #2B1D00;
   --semantic-warning-container: #271C04;
   --semantic-on-warning-container: #FDE68A;
@@ -38,78 +54,78 @@
   --color-on-warning-container: var(--semantic-on-warning-container);
 }
 
-@theme {
-  /* Light Palette — Crisp Neutral Alabaster & Cool Indigo (Linear Light) */
-  --color-light-primary: #4F5BD5;
-  --color-light-on-primary: #FFFFFF;
-  --color-light-primary-container: #EEF0FD;
-  --color-light-on-primary-container: #333DA6;
-  --color-light-secondary: #5A606D;
+@theme static {
+  /* Light Palette — WS2 Porcelain surfaces and violet accent */
+  --color-light-primary: #5d4d86;
+  --color-light-on-primary: #ffffff;
+  --color-light-primary-container: #f1edf7;
+  --color-light-on-primary-container: #4a3b70;
+  --color-light-secondary: #5c5851;
   --color-light-on-secondary: #FFFFFF;
-  --color-light-secondary-container: #E9ECF4;
-  --color-light-on-secondary-container: #2C303A;
+  --color-light-secondary-container: #eeebe4;
+  --color-light-on-secondary-container: #45413b;
   --color-light-tertiary: #475569;
   --color-light-on-tertiary: #FFFFFF;
   --color-light-tertiary-container: #E2E8F0;
   --color-light-on-tertiary-container: #1E293B;
-  --color-light-error: #DC2626;
+  --color-light-error: #963830;
   --color-light-on-error: #FFFFFF;
-  --color-light-error-container: #FEF2F2;
-  --color-light-on-error-container: #991B1B;
-  --color-light-background: #FFFFFF;
-  --color-light-on-background: #111317;
-  --color-light-surface: #FBFBFD;
-  --color-light-surface-dim: #ECEEF2;
-  --color-light-surface-bright: #FFFFFF;
-  --color-light-surface-container-lowest: #FFFFFF;
-  --color-light-surface-container-low: #F7F8FA;
-  --color-light-surface-container: #F1F3F6;
-  --color-light-surface-container-high: #E9ECF1;
-  --color-light-surface-container-highest: #DFE3EA;
-  --color-light-on-surface: #111317;
-  --color-light-surface-variant: #ECEDF1;
-  --color-light-on-surface-variant: #5A606D;
-  --color-light-outline: #C5CAD4;
-  --color-light-outline-variant: #E3E6EC;
-  --color-light-inverse-surface: #141518;
-  --color-light-inverse-on-surface: #F7F8F8;
-  --color-light-inverse-primary: #828FFF;
+  --color-light-error-container: #f7e6df;
+  --color-light-on-error-container: #702921;
+  --color-light-background: #f7f5f0;
+  --color-light-on-background: #282622;
+  --color-light-surface: #f7f5f0;
+  --color-light-surface-dim: #eeebe4;
+  --color-light-surface-bright: #ffffff;
+  --color-light-surface-container-lowest: #ffffff;
+  --color-light-surface-container-low: #fcfbf8;
+  --color-light-surface-container: #eeebe4;
+  --color-light-surface-container-high: #e9e5dc;
+  --color-light-surface-container-highest: #dfdcd3;
+  --color-light-on-surface: #282622;
+  --color-light-surface-variant: #eeebe4;
+  --color-light-on-surface-variant: #5c5851;
+  --color-light-outline: #a5a197;
+  --color-light-outline-variant: #dfdcd3;
+  --color-light-inverse-surface: #141821;
+  --color-light-inverse-on-surface: #eef0f6;
+  --color-light-inverse-primary: #a99bff;
 
-  /* Dark Palette — Obsidian Carbon & Hairline Precision (Linear Insights Dark) */
-  --color-dark-primary: #6C78E8;
-  --color-dark-on-primary: #FFFFFF;
-  --color-dark-primary-container: #1B1E36;
-  --color-dark-on-primary-container: #C7CEFF;
-  --color-dark-secondary: #9CA3AF;
-  --color-dark-on-secondary: #111214;
-  --color-dark-secondary-container: #1E202B;
-  --color-dark-on-secondary-container: #D4D8E3;
+  /* Dark Palette — WS2 blue-black surfaces and lavender accent */
+  --color-dark-primary: #a99bff;
+  --color-dark-on-primary: #120f22;
+  --color-dark-primary-container: #241f3d;
+  --color-dark-on-primary-container: #bcb1ff;
+  --color-dark-secondary: #a4abbb;
+  --color-dark-on-secondary: #0c0e13;
+  --color-dark-secondary-container: #1a2030;
+  --color-dark-on-secondary-container: #d0d5e0;
   --color-dark-tertiary: #94A3B8;
   --color-dark-on-tertiary: #0F172A;
   --color-dark-tertiary-container: #1E293B;
   --color-dark-on-tertiary-container: #CBD5E1;
-  --color-dark-error: #F87171;
+  --color-dark-error: #ff8f8f;
   --color-dark-on-error: #3B0A0A;
   --color-dark-error-container: #2B1113;
   --color-dark-on-error-container: #FCA5A5;
-  --color-dark-background: #08090A;
-  --color-dark-on-background: #F7F8F8;
-  --color-dark-surface: #08090A;
-  --color-dark-surface-dim: #050607;
-  --color-dark-surface-bright: #1F2024;
-  --color-dark-surface-container-lowest: #0B0C0E;
-  --color-dark-surface-container-low: #0F1012;
-  --color-dark-surface-container: #141518;
-  --color-dark-surface-container-high: #1B1C20;
-  --color-dark-surface-container-highest: #23252A;
-  --color-dark-on-surface: #F7F8F8;
-  --color-dark-surface-variant: #191A1E;
-  --color-dark-on-surface-variant: #8A8F98;
-  --color-dark-outline: #3E4047;
-  --color-dark-outline-variant: #23252A;
-  --color-dark-inverse-surface: #F7F8F8;
-  --color-dark-inverse-on-surface: #0F1012;
-  --color-dark-inverse-primary: #4F5BD5;
+  --color-dark-background: #0c0e13;
+  --color-dark-on-background: #eef0f6;
+  --color-dark-surface: #0c0e13;
+  --color-dark-surface-dim: #0b0d12;
+  --color-dark-surface-bright: #1a2030;
+  --color-dark-surface-container-lowest: #0f121a;
+  --color-dark-surface-container-low: #131722;
+  --color-dark-surface-container: #141821;
+  --color-dark-surface-container-high: #1a1f2b;
+  --color-dark-surface-container-highest: #202737;
+  --color-dark-on-surface: #eef0f6;
+  --color-dark-surface-variant: #1a1f2b;
+  --color-dark-on-surface-variant: #a4abbb;
+  --color-dark-outline: #5f6a80;
+  --color-dark-outline-variant: #343c4d;
+  --color-dark-inverse-surface: #f7f5f0;
+  --color-dark-inverse-on-surface: #282622;
+  --color-dark-inverse-primary: #5d4d86;
 
   /* Spacing Gutters */
   --spacing-gutter-xs: 4px;
@@ -127,13 +143,13 @@
   --radius-lg: 10px;
   --radius-xl: 14px;
 
-  /* Font Families — Linear-grade Inter + JetBrains Mono */
+  /* Font Families — Workbench Inter and IBM Plex Mono */
   --font-display: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-headline: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-title: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-label: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type Scale — Tight optical tracking */
   --text-display-lg: 34px;
@@ -218,6 +234,11 @@
 html {
   scroll-behavior: smooth;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+#root :where(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--workbench-focus);
+  outline-offset: 3px;
 }
 
 .material-symbols-outlined {

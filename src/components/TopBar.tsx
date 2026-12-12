@@ -542,13 +542,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
           >
             <summary className="list-none cursor-pointer px-gutter-md py-1.5 flex items-center justify-between gap-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              <span className="inline-flex items-center gap-2 text-left truncate">
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-left [overflow-wrap:anywhere]">
                 <Icon name={PLACE_ICONS[activePlace]} size="xs" className="text-light-primary dark:text-dark-primary" />
-                <span className="truncate">
+                <span>
                   {activePlace === 'record' ? 'Overview' : currentMeta.label}
                 </span>
                 {currentLine && (
-                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal truncate">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
                     · {currentLine.text}
                   </span>
                 )}

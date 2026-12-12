@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StateTone } from '../types/workbench';
+import { workbenchIconPaths } from './workbenchIconPaths';
 
-/** Consistent Material Symbols icon helper */
+/** Shared Workbench icons with a Material Symbols fallback. */
 export const Icon: React.FC<{
   name: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -15,6 +16,28 @@ export const Icon: React.FC<{
         : size === 'md'
           ? 'text-[18px]'
           : 'text-[22px]';
+  const path = workbenchIconPaths.get(name);
+
+  if (path) {
+    return (
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        className={`inline-block align-middle shrink-0 ${sizeClass} ${className}`}
+        width="1em"
+        height="1em"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={path} />
+      </svg>
+    );
+  }
+
   return (
     <span aria-hidden="true" className={`material-symbols-outlined shrink-0 ${sizeClass} ${className}`}>
       {name}
