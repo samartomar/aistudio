@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Icon } from './UiPrimitives';
 import {
   AdminDraft,
   CoreEvaluationResult,
@@ -338,9 +339,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
             onClick={() => onAnchorClick('core-review')}
             className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change whitespace-nowrap cursor-pointer"
           >
-            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              verified_user
-            </span>
+            <Icon name="wb:review" size="xs" />
             <span>Jump to Core review</span>
           </button>
         </div>
@@ -362,9 +361,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
               </p>
             </div>
             <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container border border-success font-label text-label-md text-on-success-container tabular-nums">
-              <span className="material-symbols-outlined text-body-md" aria-hidden="true">
-                rule
-              </span>
+              <Icon name="wb:policy" size="xs" />
               <span>
                 {draft.rules.length} active {draft.rules.length === 1 ? 'rule' : 'rules'}
               </span>
@@ -607,9 +604,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                 onClick={() => setShowStartingPreview((v) => !v)}
                 className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                  visibility
-                </span>
+                <Icon name="wb:preview" size="xs" />
                 <span>{showStartingPreview ? 'Hide starting policy preview' : 'Preview starting policy'}</span>
               </button>
             </div>
@@ -761,12 +756,11 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                       >
                         <span className="font-label text-label-md truncate">{cli}</span>
                         {selected && (
-                          <span
-                            className="material-symbols-outlined text-body-md text-light-primary dark:text-dark-primary shrink-0"
-                            aria-hidden="true"
-                          >
-                            check_circle
-                          </span>
+                          <Icon
+                            name="check_circle"
+                            size="xs"
+                            className="text-light-primary dark:text-dark-primary"
+                          />
                         )}
                       </button>
                     );
@@ -890,12 +884,11 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                   Repositories to compare
                 </span>
                 <div className="relative flex items-center">
-                  <span
-                    className="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-gutter-md pointer-events-none"
-                    aria-hidden="true"
-                  >
-                    search
-                  </span>
+                  <Icon
+                    name="search"
+                    size="xs"
+                    className="text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-gutter-md pointer-events-none"
+                  />
                   <input
                     type="text"
                     value={draft.repositoriesToCompare}
@@ -918,9 +911,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                 onClick={onRunCorePreview}
                 className="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  play_arrow
-                </span>
+                <Icon name="wb:play" size="xs" />
                 <span>Preview exact policy with Core</span>
               </button>
 
@@ -934,13 +925,16 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                         : 'bg-success-container border-success text-on-success-container'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-body-md" aria-hidden="true">
-                    {corePreview.status === 'unavailable'
-                      ? 'block'
-                      : corePreview.conflicts.length > 0
-                        ? 'warning'
-                        : 'check_circle'}
-                  </span>
+                  <Icon
+                    name={
+                      corePreview.status === 'unavailable'
+                        ? 'block'
+                        : corePreview.conflicts.length > 0
+                          ? 'warning'
+                          : 'check_circle'
+                    }
+                    size="xs"
+                  />
                   <span>
                     {corePreview.status === 'unavailable'
                       ? `HTTP ${corePreview.httpStatus} · Refused (${corePreview.refusedClients?.join(', ') ?? 'unsupported CLI'})`
@@ -1162,9 +1156,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                 onClick={onRecordReview}
                 className="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity cursor-pointer"
               >
-                <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                  task_alt
-                </span>
+                <Icon name="task_alt" size="xs" />
                 <span>
                   {reviewed
                     ? `Review recorded (${draft.reviewTimestamp ?? 'current'})`
@@ -1187,9 +1179,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
                   className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-success text-success font-label text-label-md hover:bg-success/10 transition-colors cursor-pointer"
                 >
                   <span>Go to Publish</span>
-                  <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                    arrow_forward
-                  </span>
+                  <Icon name="wb:arrow-right" size="xs" />
                 </button>
               )}
             </div>
@@ -1210,9 +1200,7 @@ export const RulesAndReviewView: React.FC<RulesAndReviewViewProps> = ({
               onClick={() => onNavigate('evidence')}
               className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                folder_open
-              </span>
+              <Icon name="wb:files" size="xs" />
               <span>Open Scan evidence</span>
             </button>
           </div>

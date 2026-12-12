@@ -620,7 +620,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                           </p>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-gutter-sm">
+                      <div className="min-w-0 max-w-full flex flex-wrap items-center gap-gutter-sm">
                         <select
                           aria-label={`${cli.name} framework`}
                           value={currentBase}

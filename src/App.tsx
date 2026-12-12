@@ -33,6 +33,7 @@ import { RulesAndReviewView } from './components/RulesAndReviewView';
 import { UserPlaces } from './components/UserPlaces';
 import { EvidenceView } from './components/EvidenceView';
 import { UtilityViews } from './components/UtilityViews';
+import { Icon } from './components/UiPrimitives';
 
 const STORAGE_KEY = 'aihq_workbench_ws2_r8_v2';
 
@@ -594,10 +595,10 @@ export default function App() {
         onSelectPlace={handleSelectPlace}
       />
 
-      <div className="flex-1 w-full max-w-[1360px] mx-auto px-page-margin py-gutter-lg">
+      <div className="flex-1 w-full px-page-margin py-gutter-lg">
         {/* Signed out of team access gate */}
         {store.host.signedOut && store.role !== 'individual' && !isUtility ? (
-          <main className="max-w-2xl mx-auto rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-warning/50 p-gutter-xl flex flex-col gap-gutter-lg">
+          <main className="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-warning/50 p-gutter-xl flex flex-col gap-gutter-lg">
             <span className="font-body text-label-sm uppercase tracking-wider text-warning">
               Team access · Signed out
             </span>
@@ -651,6 +652,7 @@ export default function App() {
               ) : store.activePlace === 'record' ? (
                 <OverviewView
                   store={store}
+                  theme={isDark ? 'dark' : 'light'}
                   staticData={STATIC_WORKBENCH_DATA}
                   projectWord={projectWord}
                   onNavigate={handleSelectPlace}
@@ -748,7 +750,7 @@ export default function App() {
       {/* Footer with Reset draft, Undo reset, and quiet secondary Next link */}
       {!isUtility && (
         <footer className="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60">
-          <div className="max-w-[1360px] mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="w-full px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
             <div className="flex flex-wrap items-center gap-gutter-md">
               <button
                 type="button"
@@ -778,9 +780,7 @@ export default function App() {
                 className="inline-flex items-center gap-1 font-body text-label-md text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
               >
                 <span>Next: {nextFooterMeta.label}</span>
-                <span aria-hidden="true" className="material-symbols-outlined text-title-sm">
-                  arrow_forward
-                </span>
+                <Icon name="wb:arrow-right" size="xs" />
               </button>
             )}
           </div>

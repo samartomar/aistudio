@@ -208,16 +208,15 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="sticky top-0 z-30 bg-light-surface-container-low/95 dark:bg-dark-surface-container-low/95 backdrop-blur-sm border-b border-light-outline-variant dark:border-dark-outline-variant">
       {/* Row 1: App bar, Role switcher, Workspace context, Utility actions */}
-      <div className="max-w-[1360px] mx-auto px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-md">
-        <div className="flex flex-wrap items-center gap-gutter-md">
+      <div className="w-full px-page-margin py-2 flex flex-wrap items-center justify-between gap-gutter-md">
+        <div className="min-w-0 max-w-full flex flex-wrap items-center gap-gutter-md">
           <button
             type="button"
             onClick={() => onSelectPlace('record')}
+            aria-label="AIHQ Workbench overview"
             className="flex items-center gap-2 text-left cursor-pointer group"
           >
-            <div className="w-7 h-7 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center shrink-0">
-              <Icon name="deployed_code" size="sm" />
-            </div>
+            <span className="workbench-logo" aria-hidden="true"><i /><i /><i /></span>
             <div className="flex items-baseline gap-1.5 whitespace-nowrap">
               <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
                 AIHQ
@@ -231,7 +230,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           <nav
             aria-label="Choose your role"
-            className="inline-flex items-center p-0.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
+            className="inline-flex max-w-full flex-wrap items-center p-0.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
           >
             {ROLES.map((r) => {
               const active = role === r;
@@ -257,7 +256,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {/* Right controls */}
         <div className="flex flex-wrap items-center gap-1">
           {/* Workspace Context Popover */}
-          <div ref={contextRef} className="relative">
+          <div ref={contextRef} className="xl:relative">
             <Tooltip
               content="Inspect workspace folder, pinned Catalog commit, and sync status"
               align="right"
@@ -305,7 +304,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <div
                 role="dialog"
                 aria-label="Workspace details"
-                className="absolute right-0 top-full mt-2 z-50 w-[340px] sm:w-[390px] max-w-[calc(100vw-24px)] rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant shadow-xl p-gutter-lg flex flex-col gap-gutter-md"
+                className="absolute inset-x-page-margin sm:right-auto xl:left-auto xl:right-0 top-full mt-2 z-50 max-h-[calc(100dvh_-_100%_-_1rem)] overflow-y-auto overscroll-contain [overflow-wrap:anywhere] w-auto sm:w-[390px] max-w-[calc(100vw-24px)] rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant shadow-xl p-gutter-lg flex flex-col gap-gutter-md"
               >
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant dark:border-dark-outline-variant">
                   <span className="inline-flex items-center gap-1.5 font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
@@ -518,7 +517,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/85">
         <nav
           aria-label="Workflow sections"
-          className="hidden md:flex max-w-[1360px] mx-auto px-page-margin py-1.5 items-center gap-1 overflow-x-auto"
+          className="hidden md:flex w-full px-page-margin py-1.5 items-center gap-1 overflow-x-auto"
         >
           {renderPlaceLink('record')}
           {groups.map((group) => (
@@ -542,13 +541,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
           >
             <summary className="list-none cursor-pointer px-gutter-md py-1.5 flex items-center justify-between gap-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              <span className="inline-flex items-center gap-2 text-left truncate">
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-left [overflow-wrap:anywhere]">
                 <Icon name={PLACE_ICONS[activePlace]} size="xs" className="text-light-primary dark:text-dark-primary" />
-                <span className="truncate">
+                <span>
                   {activePlace === 'record' ? 'Overview' : currentMeta.label}
                 </span>
                 {currentLine && (
-                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal truncate">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
                     · {currentLine.text}
                   </span>
                 )}
@@ -559,7 +558,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 className={`transition-transform ${narrowNavOpen ? 'rotate-180' : ''}`}
               />
             </summary>
-            <div className="p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+            <div className="max-h-[50dvh] overflow-y-auto overscroll-contain p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
               <div className="flex flex-wrap gap-1">{renderPlaceLink('record', true)}</div>
               {groups.map((group) => (
                 <div key={group.label} className="flex flex-col gap-1.5">

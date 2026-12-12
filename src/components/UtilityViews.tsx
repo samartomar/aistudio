@@ -13,6 +13,7 @@ import {
   getPlaceMeta,
   shortHash,
 } from '../utils/workbenchLogic';
+import { Icon } from './UiPrimitives';
 
 interface UtilityViewsProps {
   utility: 'profiles' | 'diagnostics' | 'reports';
@@ -53,9 +54,7 @@ export const UtilityViews: React.FC<UtilityViewsProps> = ({
         onClick={onReturn}
         className="inline-flex items-center gap-gutter-xs font-body text-label-md font-medium text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
       >
-        <span aria-hidden="true" className="material-symbols-outlined text-title-sm">
-          arrow_back
-        </span>
+        <Icon name="arrow_back" size="xs" />
         <span>Return to {returnMeta.label}</span>
       </button>
     </div>

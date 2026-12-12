@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 27 30">
+  <title>AIHQ</title>
+  <style>
+    .top { fill: #282622 }
+    .middle { fill: #615e58 }
+    .bottom { fill: #938f87 }
+    @media (prefers-color-scheme: dark) {
+      .top { fill: #eef0f6 }
+      .middle { fill: #c4c3cc }
+      .bottom { fill: #87888f }
+    }
+  </style>
+  <defs>
+    <path id="layer" transform="translate(7.5 5) skewY(-24) translate(-7.5 -5)" d="M0 0h15v6.3H6.6V10H0Z"/>
+  </defs>
+  <use class="top" href="#layer" x="2" y="3"/>
+  <use class="middle" href="#layer" x="6" y="9"/>
+  <use class="bottom" href="#layer" x="10" y="15"/>
+</svg>
