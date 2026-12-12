@@ -8,6 +8,10 @@ Use the **AIHQ Workbench** brand button to open the current role’s Overview. C
 
 The header, workflow navigation, content grid, and footer fill the viewport. Page gutters stay smaller on phones, and long identifiers wrap inside their panels.
 
+## Functionality and role journeys
+
+Read the [acceptance workbooks and role checks](design/acceptance/README.md) and the [three role journeys](design/acceptance/role-journeys.md) before changing a workflow.
+
 ## Design assets
 
 | Change | Source |
