@@ -26,7 +26,7 @@ import {
   shortRevision,
   UNKNOWN_POLICY,
 } from '../utils/workbenchLogic';
-import { FoldRegion, StateDot } from './UiPrimitives';
+import { FoldRegion, Icon, StateDot } from './UiPrimitives';
 import { WorkbenchMotion } from './WorkbenchMotion';
 
 interface OverviewViewProps {
@@ -139,9 +139,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <span>
                 {nextVerb} {nextTargetMeta.label}
               </span>
-              <span aria-hidden="true" className="material-symbols-outlined text-title-sm">
-                arrow_forward
-              </span>
+              <Icon name="wb:arrow-right" size="xs" />
             </button>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               {nextAction.text}

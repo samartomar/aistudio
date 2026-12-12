@@ -2,12 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StateTone } from '../types/workbench';
 import { workbenchIconPaths } from './workbenchIconPaths';
 
-/** Shared Workbench icons with a Material Symbols fallback. */
-export const Icon: React.FC<{
+type IconProps = Omit<React.ComponentPropsWithoutRef<'svg'>, 'children' | 'name' | 'size'> & {
   name: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
-  className?: string;
-}> = ({ name, size = 'sm', className = '' }) => {
+};
+
+/** Shared Workbench stroke icons. */
+export const Icon: React.FC<IconProps> = ({ name, size = 'sm', className = '', ...svgProps }) => {
+  const path = workbenchIconPaths.get(name);
+  if (!path) return null;
+
   const sizeClass =
     size === 'xs'
       ? 'text-[14px]'
@@ -16,32 +20,23 @@ export const Icon: React.FC<{
         : size === 'md'
           ? 'text-[18px]'
           : 'text-[22px]';
-  const path = workbenchIconPaths.get(name);
-
-  if (path) {
-    return (
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        className={`inline-block align-middle shrink-0 ${sizeClass} ${className}`}
-        width="1em"
-        height="1em"
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d={path} />
-      </svg>
-    );
-  }
-
   return (
-    <span aria-hidden="true" className={`material-symbols-outlined shrink-0 ${sizeClass} ${className}`}>
-      {name}
-    </span>
+    <svg
+      aria-hidden={svgProps['aria-label'] || svgProps['aria-labelledby'] ? undefined : true}
+      focusable="false"
+      className={`inline-block align-middle shrink-0 ${sizeClass} ${className}`}
+      width="1em"
+      height="1em"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...svgProps}
+    >
+      <path d={path} />
+    </svg>
   );
 };
 
@@ -291,12 +286,11 @@ export const FoldRegion: React.FC<{
     >
       <summary className="list-none cursor-pointer px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container rounded-lg group-open:rounded-b-none group-open:border-b border-light-outline-variant dark:border-dark-outline-variant transition-colors">
         <div className="flex items-center gap-gutter-sm">
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-transform group-open:rotate-90"
-          >
-            chevron_right
-          </span>
+          <Icon
+            name="chevron_right"
+            size="xs"
+            className="text-light-on-surface-variant dark:text-dark-on-surface-variant transition-transform group-open:rotate-90"
+          />
           {icon && (
             <Icon
               name={icon}

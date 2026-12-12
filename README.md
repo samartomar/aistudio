@@ -6,14 +6,16 @@ Review the Admin Rules and review screen in [light mode](design/previews/rules-l
 
 Use the **AIHQ Workbench** brand button to open the current role’s Overview. Compare its [light book](design/previews/overview-light.png) and [dark Intake scene](design/previews/overview-dark.png).
 
+The header, workflow navigation, content grid, and footer fill the viewport. Page gutters stay smaller on phones, and long identifiers wrap inside their panels.
+
 ## Design assets
 
 | Change | Source |
 | --- | --- |
 | Theme colors, type and status tones | `src/index.css` maps the WS2 r8 palette to the React app’s existing Tailwind utilities. |
-| Workbench icons | The shared `Icon` component in `src/components/UiPrimitives.tsx` renders Workbench SVG paths for matching actions. Use names such as `wb:org` or `wb:policy` from `src/components/workbenchIconPaths.ts` for new controls. Other symbols keep the app’s existing Material Symbols treatment. |
+| Workbench icons | The shared `Icon` component in `src/components/UiPrimitives.tsx` renders Workbench SVG paths for matching actions. Use names such as `wb:org` or `wb:policy` from `src/components/workbenchIconPaths.ts` for new controls. Utility actions use local SVG strokes in the same 20 × 20 grid. |
 | Overview motion | `src/components/WorkbenchMotion.tsx` mounts the original [dark scene](src/approved/scene.js) and [light book](src/approved/book.js) from the same pinned UI revision. The dark scene includes its ambient canvas. The motion control remembers pause in this browser, and the renderers honor reduced motion. |
-| AIHQ logo | The persistent header uses the original three clipped layers. The mark and its two finishes are defined by `.workbench-logo` in `src/index.css`. |
+| AIHQ logo | The persistent header uses the original three clipped layers. The header mark is defined by `.workbench-logo` in `src/index.css`. The [browser-tab icon](public/assets/workbench/aihq-mark.svg) uses the same three-layer geometry and adapts to the browser color scheme. |
 | Fonts | Inter and IBM Plex Mono are served locally from `public/assets/workbench/`, alongside their licenses. |
 | Original designs | The four `ws*.css` files under `public/assets/aistudio/` preserve the WS2 r8 reference styles. Their selectors target the original Workbench markup. |
 
