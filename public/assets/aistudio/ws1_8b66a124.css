@@ -1,0 +1,258 @@
+/* W03 "Record" — layout and readouts. Original palette and tokens only (tokens.css, approved.css roles); no new colour values. */
+
+/* Skip button: visible on focus only. */
+.w3-skip {position:absolute;left:12px;top:-60px;z-index:50;padding:8px 12px;border-radius:6px;border:1px solid var(--approved-control-outline);background:var(--approved-control);color:var(--ink);font:500 13px/1.3 var(--sans)}
+.w3-skip:focus {top:10px}
+
+/* Seat bar: role and workspace, always visible under the role links. */
+.w3-seat {border-bottom:1px solid var(--approved-fine-rule);padding-block:7px;font-size:12.5px;color:var(--muted)}
+.w3-seat-list {display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
+.w3-seat-list > div {display:flex;gap:6px;min-width:0;max-width:100%}
+.w3-seat-list dt {color:var(--muted)}
+.w3-seat-list dd {margin:0;color:var(--ink);font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:52ch}
+.w3-record-line {margin-top:10px;font:500 13px/1.45 var(--sans);color:var(--approved-copy-bright);max-width:62ch}
+
+/* Ledger: the record's sections with their state lines. */
+#intake-view .ix-ledger-head h2 {font:600 13px/1.4 var(--sans);color:var(--approved-heading-secondary)}
+.w3-ledger-list {list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.w3-ledger-group {font:600 10.5px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 8px 4px}
+.w3-ledger-link {display:grid;gap:1px;padding:7px 8px 7px 11px;border-radius:5px;text-decoration:none;color:var(--approved-copy-soft);border-left:2px solid transparent}
+.w3-ledger-link:hover {background:var(--approved-control);color:var(--ink)}
+.w3-ledger-link[aria-current] {background:var(--approved-fine-rule);color:var(--ink);border-left-color:var(--approved-accent-selected)}
+.w3-ledger-label {font:510 .84375rem/1.35 var(--sans)}
+.w3-ledger-link[aria-current] .w3-ledger-label {font-weight:620}
+.w3-ledger-line {font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.w3-ledger-line::before {content:"● ";font-size:9px;vertical-align:1px}
+.w3-ledger-link[data-tone="empty"] .w3-ledger-line::before {content:"○ "}
+.w3-ledger-link[data-tone="ask"] .w3-ledger-line::before {content:"◌ "}
+.w3-ledger-link[data-tone="wait"] .w3-ledger-line::before {content:"⊘ "}
+.w3-ledger-link[data-tone="needs"] .w3-ledger-line {color:var(--color-warning)}
+.w3-ledger-link[data-tone="needs"] .w3-ledger-line::before {content:"◆ "}
+@media (prefers-reduced-motion:no-preference) {
+  .w3-changed {animation:w3-fade .4s ease-out}
+  @keyframes w3-fade {from {background:var(--color-info-bg)}}
+}
+.w3-ledger-narrow {display:none}
+.w3-steps {max-height:calc(100dvh - 32px);overflow:auto}
+
+/* Place header: region index. */
+.w3-index {margin-top:12px}
+.w3-index-list {display:flex;flex-wrap:wrap;gap:6px}
+#intake-view .w3-index-button {font-size:12.5px;padding:4px 10px;min-height:30px}
+
+/* Regions. */
+.w3-region {min-width:0}
+#ix-pane > .w3-region + .w3-region, #ix-pane > .w3-columns + .w3-region, #ix-pane > .w3-region + .w3-columns {margin-top:24px}
+.w3-region-label {font:600 11px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--approved-fine-rule);margin-bottom:14px}
+.w3-region-note {color:var(--muted);font-size:13.5px;line-height:1.5;margin:-6px 0 12px;max-width:72ch}
+.w3-region-body > * + * {margin-top:16px}
+.w3-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+.w3-columns > .w3-region + .w3-region {margin-top:0}
+@media (max-width:1100px) {.w3-columns {grid-template-columns:1fr} .w3-columns > .w3-region + .w3-region {margin-top:24px}}
+.w3-read-first > .w3-region[data-region="read"] {order:-1}
+.w3-reason {color:var(--muted);font-size:13px;line-height:1.5;margin-top:4px}
+.w3-cross {display:inline-block;margin-right:14px;font-size:13px}
+.w3-two-col-facts > section > .ix-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+@media (max-width:900px) {.w3-two-col-facts > section > .ix-summary {grid-template-columns:1fr}}
+.w3-tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.w3-tiles > * + * {margin-top:0!important}
+@media (max-width:900px) {.w3-tiles {grid-template-columns:1fr} .w3-tiles > * + * {margin-top:16px!important}}
+
+/* Home: summary of the record; Begin leads on an empty record (review L3). */
+#ix-pane:has(.w3-after-begin) {display:flex;flex-direction:column}
+#ix-pane .w3-after-begin {order:2}
+#ix-pane:has(.w3-after-begin) > .w3-region:not(.w3-after-begin) {order:1}
+#ix-pane:has(.w3-after-begin) > .w3-region[data-region="inputs"], #ix-pane:has(.w3-after-begin) > .w3-region[data-region="context"] {order:3}
+.w3-summary {display:grid;margin:0}
+.w3-summary-row {display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--approved-fine-rule)}
+.w3-summary-row dt {font:550 14px/1.4 var(--sans);color:var(--ink)}
+.w3-summary-row dd {margin:0;display:flex;gap:12px;justify-content:space-between;align-items:baseline;color:var(--muted);font-size:13.5px;min-width:0}
+.w3-summary-row dd span {min-width:0;overflow-wrap:anywhere}
+.w3-summary-row[data-tone="needs"] dd span {color:var(--color-warning)}
+.w3-summary-open {font-size:13px;flex:none}
+.w3-needs {border:1px solid var(--color-warning);background:var(--color-warning-bg);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.w3-needs-label {font:600 13px/1.4 var(--sans);color:var(--color-warning)}
+.w3-needs-list {margin:6px 0 0;padding-left:18px;color:var(--ink);font-size:13.5px}
+.w3-lifecycle {font-size:13px;color:var(--muted);margin-bottom:14px}
+
+/* What each Tool gets. */
+.w3-gets {width:100%;border-collapse:collapse;font-size:13px;line-height:1.4}
+.w3-gets caption {text-align:start;color:var(--muted);font-size:12.5px;margin-bottom:6px;caption-side:top}
+.w3-gets :is(th,td) {text-align:start;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--approved-fine-rule);overflow-wrap:anywhere}
+.w3-gets thead th {color:var(--muted);font-weight:550;font-size:12px}
+
+/* Tools and bases: one card per Tool (framework select, fit check, members), wrapped after every targets() rebuild. */
+.w3-targets > section:nth-of-type(2):has(.w3-base-card) {display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px 18px;align-items:start}
+.w3-targets > section:nth-of-type(2):has(.w3-base-card) > :not(.w3-base-card) {grid-column:1/-1}
+.w3-targets > section:nth-of-type(2):has(.w3-base-card) > * + * {margin-top:0!important}
+.w3-base-card {border:1px solid var(--approved-strong-rule);border-radius:8px;padding:12px;min-width:0}
+.w3-base-card > * + * {margin-top:10px}
+.w3-fold > summary {cursor:pointer;color:var(--approved-heading-secondary);font-size:14px}
+.w3-fold[open] > summary {margin-bottom:12px}
+.w3-targets .ix-client-options {display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 12px}
+.w3-targets .ix-client-options > * + * {margin-top:0!important}
+
+/* r3 (F10): shorter regions and sections side by side on wide screens; one column below 1101 px. Whole nodes only. */
+#ix-pane > .w3-region + .w3-pair, #ix-pane > .w3-pair + .w3-region, #ix-pane > .w3-columns + .w3-pair {margin-top:24px}
+#ix-pane:has(.w3-after-begin) > .w3-pair {order:3}
+@media (min-width:1101px) {
+  .w3-pair, .w3-flow {columns:2;column-gap:32px}
+  .w3-pair > .w3-region {break-inside:avoid;margin:0 0 24px}
+  .w3-pair > .w3-region:last-child {margin-bottom:0}
+  .w3-region-body.w3-flow > * {break-inside:avoid;margin:0 0 16px}
+  .w3-side {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;align-items:start}
+  .w3-side > * + * {margin-top:0!important}
+  .w3-side > .ix-section + .ix-section {border-top:0;padding-top:0}   /* side by side, the original's stacked-section rule does not apply */
+  .w3-targets > section:first-of-type > .ix-stack {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:end}
+  .w3-targets > section:first-of-type > .ix-stack > * {margin-top:0!important}
+  .w3-targets > section:first-of-type > .ix-stack > :not(label) {grid-column:1/-1}
+}
+@media (max-width:1100px) {.w3-pair > .w3-region + .w3-region {margin-top:24px}}
+.w3-region[data-region="preselected"] .ix-tool-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 16px;align-items:start}
+.w3-region[data-region="preselected"] .ix-tool-list > * {margin-top:0!important}
+
+/* Reports keeps the original's full-height console (data-report-view). */
+#intake-view[data-report-view] :is(.w3-seat,.w3-index) {display:none}
+
+/* Narrow: the ledger becomes a disclosure at the top of each place. */
+@media (max-width:700px) {
+  .w3-steps {max-height:none;overflow:visible}
+  .ix-ledger-head, #w3-ledger {display:none}
+  .w3-ledger-narrow {display:block;border:1px solid var(--approved-strong-rule);border-radius:8px;padding:0}
+  .w3-ledger-narrow > summary {padding:10px 12px;font-size:13px;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+  .w3-ledger-narrow[open] > summary {border-bottom:1px solid var(--approved-fine-rule)}
+  .w3-ledger-narrow nav {padding:4px 6px 8px}
+  /* WS1 (ruling 9): two short seat lines; role, team and revision readable without sideways scroll; no scroller. */
+  .w3-seat {padding-block:4px;font-size:12px}
+  .w3-seat-list {gap:0 10px;flex-wrap:wrap}
+  .w3-seat-list dt {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .w3-seat-list dd {max-width:100%;font-size:11.5px;white-space:normal;overflow-wrap:anywhere}
+  .ws1-seat-2 > [data-field="Catalog data"], .ws1-seat-2 > [data-field="Tools"] {display:none}
+  /* The lead region's label repeats the place title directly above it; it stays for assistive technology and shows on focus. */
+  #ix-pane:has(> .w3-region) {display:flex;flex-direction:column;gap:22px}
+  #ix-pane:has(> .w3-region) > * {margin-top:0!important}
+  /* narrow: "after" regions are placed last in the DOM by placeNarrow() (build r2), not by CSS order */
+  #ix-pane > .w3-region:not([hidden], [data-narrow="after"], .w3-after-begin):first-child > .w3-region-label,
+  #ix-pane > .w3-region[hidden]:first-child + .w3-region > .w3-region-label,
+  #ix-pane > .w3-after-begin + .w3-region > .w3-region-label,
+  #ix-pane > .w3-pair:first-child > .w3-region:first-child > .w3-region-label,
+  #ix-pane > .w3-columns:first-child > .w3-region:first-child > .w3-region-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;border:0}
+  #ix-pane .w3-region-label:focus {position:static!important;width:auto!important;height:auto!important;clip-path:none!important;white-space:normal!important;padding-bottom:4px!important}
+  .w3-record-line, .w3-desc-state, .w3-state-dup {display:none}
+  .w3-scope:empty {display:none}
+  .w3-ledger-narrow > summary {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 12px}
+  .w3-index {display:none}
+  .w3-index-narrow {padding:0 8px 10px}
+  .w3-index-narrow .w3-ledger-group {padding-inline:0}
+  #intake-view .ix-work {margin-top:8px}
+  .w3-region-label {margin-bottom:8px;padding-bottom:4px}
+  #ix-pane > .w3-region + .w3-region, #ix-pane > .w3-columns + .w3-region, #ix-pane > .w3-region + .w3-columns {margin-top:22px}
+  .w3-summary-row {grid-template-columns:1fr;gap:2px}
+  .w3-gets thead {display:none}
+  .w3-gets, .w3-gets tbody, .w3-gets tr, .w3-gets :is(th,td) {display:block;width:100%}
+  .w3-gets tr {border-bottom:1px solid var(--approved-strong-rule);padding:6px 0}
+  .w3-gets td {border:0;padding:2px 0}
+  .w3-gets th[scope=row] {border:0;padding:2px 0;font-weight:600}
+  .w3-targets > section:nth-of-type(2) {grid-template-columns:1fr}
+}
+
+/* Light edition: same roles from the light token set. */
+html[data-workbench-theme="light"] #intake-view {
+  .w3-seat {background:var(--ix-chrome);border-color:var(--soft)}
+  .w3-seat-list dd, .w3-record-line {color:var(--ink)}
+  .w3-ledger-link {color:var(--ink)}
+  .w3-ledger-link:hover {background:var(--printed);color:var(--ink)}
+  .w3-ledger-link[aria-current] {border-left-color:var(--blue);background:var(--tint);color:var(--ink)}
+  .w3-ledger-line, .w3-ledger-group, .w3-region-label, .w3-region-note, .w3-reason, .w3-summary-row dd, .w3-gets caption, .w3-gets thead th, .w3-lifecycle, .w3-seat-list dt {color:var(--muted)}
+  .ix-ledger-head h2, .w3-summary-row dt, .w3-region-body {color:var(--ink)}
+  .w3-ledger-narrow {border-color:var(--soft)}
+  .w3-ledger-narrow > summary {color:var(--ink)}
+}
+
+/* The setup map sits inside the place here, where the original's pane rules would restyle the study's Details card;
+   these restore the study's own card type (study.css .plate h3). */
+#wb-map-study .plate h3 {font:700 14.5px/1.25 var(--sans);letter-spacing:normal;color:var(--ink);margin:.45rem .7rem .12rem;padding:0}
+
+/* r3 (F10): wrappers for side-by-side sections; spacing when they stack. */
+.w3-stack > * + *, .w3-side > * + * {margin-top:16px}
+.w3-region[data-region="menu"] fieldset.ix-stack {display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px}
+.w3-region[data-region="menu"] fieldset.ix-stack > * {margin-top:0!important}
+
+/* ===== WS1 revision 2 ===== */
+.ws1-seat-1, .ws1-seat-2 {margin:0}
+.ws1-seat-2 {margin-top:2px}
+/* The hero leads only on the home; every other place has a band with the same scene or the whole book (03 §8). */
+#intake-view:not([data-home]):not([data-report-view]) .ix-hero-copy {position:absolute;left:0;top:0;padding:8px 0;z-index:2}
+#intake-view:not([data-home]):not([data-report-view]) .ix-hero-copy > :not(#ix-shortcut) {display:none}
+#intake-view:not([data-home]):not([data-report-view]) .ix-hero-inner {min-height:0;grid-template-columns:1fr}
+#intake-view:not([data-home]):not([data-report-view]) .ix-diagram {height:132px}
+#intake-view:not([data-home]):not([data-report-view]) .ix-hero {max-height:134px}
+#intake-view:not([data-home]) .w3-record-line {display:none}
+#intake-view[data-home] #ix-step-title {font-size:1.15rem}
+.w3-region[data-region="sheet"] > .w3-region-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:700px) {
+  #intake-view:not([data-home]):not([data-report-view]) .ix-diagram {height:38px}
+  #intake-view:not([data-home]):not([data-report-view]) .ix-hero {max-height:40px}
+  #intake-view:not([data-home]):not([data-report-view]) .ix-hero-copy {display:none}
+}
+.ws1-caption {font-size:13px;color:var(--muted);margin:0 0 10px;max-width:72ch}
+.ws1-block {border:1px solid var(--approved-fine-rule);border-radius:8px;padding:4px 12px;margin:0 0 10px}
+.ws1-row {display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--approved-fine-rule)}
+.ws1-block > .ws1-row:last-child, .ws1-block > .ws1-attention:last-child {border-bottom:0}
+.ws1-row-body {display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0}
+.ws1-row-label {font-weight:600;color:var(--ink);min-width:9.5rem}
+.ws1-row-fact {color:var(--ink);overflow-wrap:anywhere}
+.ws1-row-reason {color:var(--muted);font-size:12.5px;flex-basis:100%;padding-left:calc(9.5rem + 10px)}
+.ws1-row[data-tone="empty"] .ws1-row-fact {color:var(--muted)}
+.ws1-change, .ws1-next-link, .w3-cross {white-space:nowrap;font-size:13px}
+.ws1-attention {display:flex;flex-wrap:wrap;gap:2px 10px;padding:8px 10px;margin:6px 0;border-left:3px solid var(--color-warning, #d8a032);background:var(--color-warning-bg, transparent);overflow-wrap:anywhere}
+.ws1-attention[data-tone="unavailable"] {border-left-color:var(--muted);background:transparent}
+.ws1-attention-label {font-weight:700;color:var(--ink)}
+.ws1-next-home {margin:0 0 18px}
+.ws1-next-line {margin:0;padding:10px 12px;border:1px solid var(--approved-strong-rule);border-left:3px solid var(--blue);border-radius:6px;overflow-wrap:anywhere}
+.ws1-line:not(:empty) {margin:0 0 12px;color:var(--ink)}
+.ws1-same-base:empty {display:none}
+.ws1-same-base {margin:2px 0 6px;color:var(--muted);font-size:12.5px}
+.ws1-subjects {display:flex;flex-wrap:wrap;gap:8px}
+.ws1-subject {text-align:left;padding:7px 10px;border:1px solid var(--approved-strong-rule);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.ws1-subject:hover {border-color:var(--blue)}
+.ws1-own-plate {flex-basis:100%;margin:4px 0 0;padding:7px 10px;border:1px dashed var(--approved-strong-rule);border-radius:6px;color:var(--muted)}
+.ws1-checklist {list-style:none;margin:0;padding:0}
+.ws1-check {padding:6px 0;border-bottom:1px solid var(--approved-fine-rule);overflow-wrap:anywhere}
+.ws1-check[data-tone="wait"] b {color:var(--color-warning, var(--ink))}
+.ws1-plate {margin:0;padding:10px 12px;border:1px solid var(--approved-strong-rule);border-radius:6px;overflow-wrap:anywhere}
+.ws1-rules {display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+.ws1-rules > div {display:contents}
+.ws1-rules dt {color:var(--muted)}
+.ws1-rules dd {margin:0;overflow-wrap:anywhere}
+.ws1-preparing:empty {display:none}
+.ws1-preparing {margin:0 0 6px;font-weight:600}
+.ws1-readout {overflow-wrap:anywhere}
+.ws1-announce {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:700px) {
+  .ws1-row {flex-wrap:wrap}
+  .ws1-row-label {min-width:0;flex-basis:100%}
+  .ws1-row-reason {padding-left:0}
+  .ws1-rules {grid-template-columns:1fr}
+}
+html[data-workbench-theme="light"] #intake-view .ws1-row-label, html[data-workbench-theme="light"] #intake-view .ws1-row-fact {color:var(--ink)}
+
+.w3-region-body:has(> .ws1-preparing:not(:empty), > [role=status]:not(.ws1-preparing):not(:empty), > div:not(:empty)) > .ws1-slot-empty {display:none}
+
+/* r3 R6: a long fix link wraps; nothing in an attention row is wider than the view */
+/* r4 C10: a one-word "Change" never breaks inside the word; a long fix link wraps between words */
+.ws1-row .ws1-change {white-space:nowrap;flex:none}
+.ws1-attention .ws1-change {white-space:normal;overflow-wrap:break-word;min-width:0}
+/* r3 R14/R15: the one Next sentence at the top of every view; a condition reads as a condition, not an action */
+#ws1-next-top {margin:10px 0 0;font-size:14px}
+#ws1-next-top[data-kind="condition"] {border-left-color:var(--color-warning, #d8a032)}
+.ws1-member-condition {margin:0 0 14px;color:var(--ink)}
+.ws1-member-condition:empty {display:none}
+/* r3 R16: the skip control before the setup map is shown when it has focus */
+.ws1-skip-map {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;padding:0;border:0}
+.ws1-skip-map:focus {position:static;width:auto;height:auto;clip-path:none;padding:6px 10px;border:1px solid var(--approved-strong-rule);border-radius:6px;background:var(--surface, transparent);color:var(--ink)}
+.ws1-after-map:focus {outline:none}
+
+/* r5: the theme switch is a button (it changes a preference, not the address). */
+button.ix-light {font-family:inherit;line-height:inherit;cursor:pointer}
+:where(button.ix-light) {font-size:inherit}   /* zero specificity: the narrow icon-only rule (font-size:0) still wins */

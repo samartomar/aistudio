@@ -1,0 +1,1404 @@
+{
+  "pins": {
+    "uiCommit": "8bc3777ceda6f664baf8cfec252441ce0f8e894a",
+    "catalogDataCommit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+    "candidate": "WS2 r8",
+    "packages": [
+      {
+        "name": "core",
+        "commit": "bf1b1a9d4132d5603f9bb23fde9ea1ac1cfb8a55",
+        "sha256": "587ba19e75c986d140958ca3071185bcf65fb06f44e73f0d85df5b71f67eee2d",
+        "version": "0.0.0-dev.1"
+      },
+      {
+        "name": "catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+        "sha256": "672f98b3264742ba9d501e050ccd959f5dfdcb417f24444d4251759ebe744fbb",
+        "version": "0.0.0-dev.1"
+      },
+      {
+        "name": "scan",
+        "commit": "0b9b304270039dcc31474bcaaa91d882d59a6327",
+        "sha256": "8d0d21e0ea8687b67fd86ab2268f4616f8854bb0bfbe34cc2f37e26826fb5180",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "identities": {
+    "status": "ready",
+    "packages": [
+      {
+        "name": "core",
+        "version": "0.0.0-dev.1",
+        "sha256": "587ba19e75c986d140958ca3071185bcf65fb06f44e73f0d85df5b71f67eee2d",
+        "commit": "bf1b1a9d4132d5603f9bb23fde9ea1ac1cfb8a55"
+      },
+      {
+        "name": "scan",
+        "version": "0.1.0",
+        "sha256": "8d0d21e0ea8687b67fd86ab2268f4616f8854bb0bfbe34cc2f37e26826fb5180",
+        "commit": "0b9b304270039dcc31474bcaaa91d882d59a6327"
+      },
+      {
+        "name": "catalog",
+        "version": "0.0.0-dev.1",
+        "sha256": "672f98b3264742ba9d501e050ccd959f5dfdcb417f24444d4251759ebe744fbb",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+      }
+    ],
+    "verification": {
+      "status": "verified",
+      "declared": {
+        "repository": "https://github.com/samartomar/aih-catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+      },
+      "source": "local-clone",
+      "checked": {
+        "repository": "https://github.com/samartomar/aih-catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+        "documents": 19,
+        "source": "local-clone"
+      }
+    },
+    "ok": true,
+    "catalogPin": {
+      "repository": "https://github.com/samartomar/aih-catalog",
+      "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+    },
+    "sources": [
+      {
+        "framework": "anthropic",
+        "sha256": "721563b598bdf47b98f8deedc5919dfaaccde8e1eb0b58f8bdf4a0c764eb9fbb",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "anthropic",
+            "kind": "git",
+            "repository": "https://github.com/anthropics/skills",
+            "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+          },
+          {
+            "id": "shadcn-notice",
+            "kind": "git",
+            "repository": "https://github.com/shadcn-ui/ui",
+            "commit": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4"
+          }
+        ]
+      },
+      {
+        "framework": "archify",
+        "sha256": "51dee07032cddf969770f8aae650fc506052ab4bb587e51784426bdffdc23339",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "archify",
+            "kind": "git",
+            "repository": "https://github.com/tt-a1i/archify",
+            "commit": "b42e7d7fd769f47159b5894609b25201b4ce6064"
+          },
+          {
+            "id": "archify-pr",
+            "kind": "git",
+            "repository": "https://github.com/tt-a1i/archify",
+            "commit": "b42e7d7fd769f47159b5894609b25201b4ce6064"
+          },
+          {
+            "id": "archify-notices",
+            "kind": "git",
+            "repository": "https://github.com/tt-a1i/archify",
+            "commit": "b42e7d7fd769f47159b5894609b25201b4ce6064"
+          }
+        ]
+      },
+      {
+        "framework": "cbm",
+        "sha256": "6152f18418ae0567e108adac0a6872dcec144728b4ac4eb0afe220d3054f0d4d",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "cbm",
+            "kind": "git",
+            "repository": "https://github.com/DeusData/codebase-memory-mcp",
+            "commit": "559abf7aea57dfbfa07a40052c908a69b9e7bf05"
+          },
+          {
+            "id": "cbm-release",
+            "kind": "git",
+            "repository": "https://github.com/DeusData/codebase-memory-mcp",
+            "commit": "a7158ac2f48ca646b4527341b76f930f2aeff87e"
+          }
+        ]
+      },
+      {
+        "framework": "context7",
+        "sha256": "8398f03bfb31ca4a54521252be947156a6553164de00706b7eda5eb09302fb18",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "context7",
+            "kind": "git",
+            "repository": "https://github.com/upstash/context7",
+            "commit": "e8d84b8ebcc82866703f7ea86a61c7261dbc07d4"
+          }
+        ]
+      },
+      {
+        "framework": "crg",
+        "sha256": "9246cb25cbedc3216419197ab0c353831ec4a329caf6f9d2c61101112e3a0069",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "crg",
+            "kind": "git",
+            "repository": "https://github.com/tirth8205/code-review-graph",
+            "commit": "bbdda4b9e4b4818a9f04d7ef96ac0e50da13f208"
+          },
+          {
+            "id": "crg-release",
+            "kind": "git",
+            "repository": "https://github.com/tirth8205/code-review-graph",
+            "commit": "343ab7cea29d47a3e805381e09f8243a43d43d88"
+          },
+          {
+            "id": "crg-generated",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "ecc",
+        "sha256": "f043fe7b309090ec463228d137d6862dfa60755f9cd6a6f17f7c7f94e085b224",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "ecc",
+            "kind": "git",
+            "repository": "https://github.com/affaan-m/ECC",
+            "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53"
+          },
+          {
+            "id": "ecc-generated",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "egm",
+        "sha256": "6f14978071adda1e0db2d0364d32a27c0127b53010943be463c08dfb8c453346",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "egm",
+            "kind": "git",
+            "repository": "https://github.com/google/elephant-goldfish-model",
+            "commit": "46933754e63c0424daa9c270d7e0734245d79560"
+          }
+        ]
+      },
+      {
+        "framework": "extensions",
+        "sha256": "805cc85a13feef43ea36035c0028d1a9e5421936530dd849b9ab25d8d7532f2e",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "extensions",
+            "kind": "git",
+            "repository": "https://github.com/samartomar/aih-extensions",
+            "commit": "40132d32fac6b34ce8808afdcab8dc8de134c7e6"
+          },
+          {
+            "id": "matt",
+            "kind": "git",
+            "repository": "https://github.com/mattpocock/skills",
+            "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18"
+          },
+          {
+            "id": "extensions-generated",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "gstack",
+        "sha256": "1f0733b3e0c394eac3816bf6401517ec46fdcaa2a08b416321237fc1942e1c53",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "gstack",
+            "kind": "git",
+            "repository": "https://github.com/garrytan/gstack",
+            "commit": "bbe63d1de3541162005afad40450860e791a0d61"
+          }
+        ]
+      },
+      {
+        "framework": "guide",
+        "sha256": "1ce161f7451069be68d7cdb36ce04507428e9664b1570e91d0c1e66a405dc64e",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "guide",
+            "kind": "git",
+            "repository": "https://github.com/samartomar/aih-extensions",
+            "commit": "40132d32fac6b34ce8808afdcab8dc8de134c7e6"
+          }
+        ]
+      },
+      {
+        "framework": "hyperframes",
+        "sha256": "23ed7ac0d03950a7b112797c8fc154f72ac47a8b67982b3d85e26cd41e7598a3",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "hyperframes",
+            "kind": "git",
+            "repository": "https://github.com/heygen-com/hyperframes",
+            "commit": "a8332860c396e9224d42b7ea2a9cc8f42918c961"
+          },
+          {
+            "id": "hyperframes-license",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "impeccable",
+        "sha256": "ded3fc78d88de70cf07aa7bd62ee56cafe5f22f10a4134a6c751312229915272",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "impeccable",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-antigravity",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-claude-code",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-copilot",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-cursor",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-dsh",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-kiro",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-opencode",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          },
+          {
+            "id": "impeccable-notices",
+            "kind": "git",
+            "repository": "https://github.com/pbakaus/impeccable",
+            "commit": "2fc5e1459efbbf06d92c7306517c286bf12490cf"
+          }
+        ]
+      },
+      {
+        "framework": "modern-web-guidance",
+        "sha256": "f8b62cb9967ba72b23d3f0dbc182486bb3be73a279f9c1676e35f580e5c8fd6b",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "modern-web-guidance",
+            "kind": "git",
+            "repository": "https://github.com/GoogleChrome/modern-web-guidance",
+            "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f"
+          },
+          {
+            "id": "modern-web-guidance-notice",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "openspec",
+        "sha256": "913c25278524f4f8564b886e2c9db5739736b5791754637547845e771cdec2dc",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "openspec",
+            "kind": "git",
+            "repository": "https://github.com/Fission-AI/OpenSpec",
+            "commit": "dff0188f8bfb526cd19390331fc3dfb10381fb88"
+          },
+          {
+            "id": "openspec-notices",
+            "kind": "git",
+            "repository": "https://github.com/Fission-AI/OpenSpec",
+            "commit": "dff0188f8bfb526cd19390331fc3dfb10381fb88"
+          }
+        ]
+      },
+      {
+        "framework": "project-basics",
+        "sha256": "e5db0a0e555525a9b9efd4dcfa0b1115a9a2fe970c3d9ad0c1846d04bdb72640",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "project-basics",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "pstack",
+        "sha256": "47357c05dff4e5ba64bced1ac6d05bb3ed9b87cfb6f97d79850ea689a6df4978",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "pstack",
+            "kind": "git",
+            "repository": "https://github.com/cursor/plugins",
+            "commit": "b1fbf4b60ac6813b4583ccc356850dafcf492665"
+          },
+          {
+            "id": "pstack-claude",
+            "kind": "git",
+            "repository": "https://github.com/cursor/plugins",
+            "commit": "b1fbf4b60ac6813b4583ccc356850dafcf492665"
+          }
+        ]
+      },
+      {
+        "framework": "serena",
+        "sha256": "de2d2d48fa3e413d263470a01f586ab107943e2bc05745ee34a74b132f4eb7db",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "serena",
+            "kind": "git",
+            "repository": "https://github.com/oraios/serena",
+            "commit": "46f5dca7a0847be965bee988b4efa3ca14cedb3b"
+          },
+          {
+            "id": "serena-release",
+            "kind": "git",
+            "repository": "https://github.com/oraios/serena",
+            "commit": "5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc"
+          }
+        ]
+      },
+      {
+        "framework": "superpowers",
+        "sha256": "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "superpowers",
+            "kind": "git",
+            "repository": "https://github.com/obra/superpowers",
+            "commit": "22f0b463e7a5e579904dd6211a520321035526f7"
+          },
+          {
+            "id": "superpowers-catalog",
+            "kind": "authored"
+          },
+          {
+            "id": "superpowers-generated",
+            "kind": "authored"
+          }
+        ]
+      },
+      {
+        "framework": "web-artifacts",
+        "sha256": "7276ca31dfef839534e00d43e2fd773495db8792d3b06dee35e9f4eb0e1db2cf",
+        "schema": "urn:aihq:catalog:content:0.2.0",
+        "pins": [
+          {
+            "id": "web-artifacts",
+            "kind": "authored"
+          }
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "id": "antigravity",
+        "version": 6,
+        "sha256": "d87ba5cf489b2160b200bbe8578aaaad19f47eb5644b13d7ac11b1745e596918"
+      },
+      {
+        "id": "claude-code",
+        "version": 5,
+        "sha256": "bfa7ec1bc71d7ea140b4a88d2c72115bdc585fac4efb746c2679ae94322fa843"
+      },
+      {
+        "id": "codex",
+        "version": 5,
+        "sha256": "442792971f56a6a5b913ebb9257695542c65a99f757012e2c8ee5d801feffc18"
+      },
+      {
+        "id": "copilot",
+        "version": 6,
+        "sha256": "c5a6d65a319b274f12ce099fa60b845b2f7de1a6ee62df924f54a9587a719c18"
+      },
+      {
+        "id": "cursor",
+        "version": 5,
+        "sha256": "300a6f52cabf1060b49e611707cf088ad03e398407bd80500c3637cfe4022316"
+      },
+      {
+        "id": "dsh",
+        "version": 2,
+        "sha256": "4580e8939afe14a7c16a60afd360271c6c1fec464e79ac333c78d6883bf1fa87"
+      },
+      {
+        "id": "kimi",
+        "version": 6,
+        "sha256": "51e61051ba2102cc75d166859d755e180a87a808715e6bfc5f8f548e335bf257"
+      },
+      {
+        "id": "kiro",
+        "version": 7,
+        "sha256": "30ccce15e0ddff6136f02eb6a86e1cf0ecd2536cdc8f4106a97265b738a85e3f"
+      },
+      {
+        "id": "opencode",
+        "version": 5,
+        "sha256": "4c065e6811bc264b531a58efe2698ecb220404cfbf69f53debfd3360f9ed1ce1"
+      }
+    ],
+    "scanRelease": {
+      "status": "not-supplied",
+      "releases": [],
+      "latest": null
+    }
+  },
+  "scanEvidence": {
+    "ok": true,
+    "status": "read",
+    "acquisition": "supplied",
+    "authentication": "verified",
+    "verification": {
+      "status": "ok",
+      "verified": true,
+      "signer": {
+        "identity": "aihq-scan-production",
+        "trusted": true,
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subject": "https://github.com/samartomar/aih-scan/.github/workflows/scan-report-publisher.yml@refs/heads/main"
+      },
+      "signedAt": [
+        "2026-11-27T08:32:20.000Z"
+      ],
+      "withdrawn": false,
+      "withdrawals": [],
+      "bundleSha256": "f27a55b5f3c8e72bebf0b174d877e8fae5012501cb48f7494c40c6c749df832b",
+      "trust": {
+        "source": "default",
+        "listSha256": "d8e16eb960d8f83479c7644f89917f7c602e96578c3c02a22c2eff65c6fa1584",
+        "signerCount": 1
+      }
+    },
+    "applicability": {
+      "status": "not-checked",
+      "reason": "The summary key matches the selected Catalog key. Source bytes and modes were not checked."
+    },
+    "assessment": {
+      "summary": {
+        "format": "aih-scan-summary/1",
+        "scanKey": "git-sha1:ebd5b1afb600976b12a4c07fedd9c408c1e82f97",
+        "revision": 1,
+        "origin": "published",
+        "scannedAt": "2026-11-27T08:05:18Z",
+        "scanner": "@aihq/scan 0.0.0-dev.1",
+        "routing": "aih-scan-routing/1",
+        "scoring": "aih-risk/1",
+        "score": 58,
+        "label": "DO NOT INSTALL",
+        "coverage": "partial",
+        "reason": "failed",
+        "files": [
+          {
+            "path": "SKILL.md",
+            "mode": "100644",
+            "part": "text",
+            "sha256": "2c9ca71f94886f9ca9f4aef055f7cafb3e1a9bdf3aeebf8f4cb547c69405d207"
+          },
+          {
+            "path": "builder-check-prompt.md",
+            "mode": "100644",
+            "part": "text",
+            "sha256": "36d51a4723d6f0a3ce5811a0ea3b3a8424f07533947e1355f5d8cb8cce40c55e"
+          },
+          {
+            "path": "scripts/frame-template.html",
+            "mode": "100644",
+            "part": "none",
+            "sha256": "6a8a4e58bd6a44b904e2e3c57de774481d909204597e1498de53f1b2fecc4c4e"
+          },
+          {
+            "path": "scripts/helper.js",
+            "mode": "100644",
+            "part": "code",
+            "sha256": "43c6d69954a46ec34a2a262bcc62a9a7e83e839c739f199cb72646d397c686e3"
+          },
+          {
+            "path": "scripts/server.cjs",
+            "mode": "100644",
+            "part": "code",
+            "sha256": "763abf96510e0b892a1141397b31aa82ef900cf87ed34dde94bc8782baf4a7ca"
+          },
+          {
+            "path": "scripts/start-server.sh",
+            "mode": "100755",
+            "part": "code",
+            "sha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a"
+          },
+          {
+            "path": "scripts/stop-server.sh",
+            "mode": "100755",
+            "part": "code",
+            "sha256": "0b5ccbbd57f62d3ed88993f7940b5ee0e5c0fc9b21c550c623da4f6292e47daf"
+          },
+          {
+            "path": "visual-companion.md",
+            "mode": "100644",
+            "part": "text",
+            "sha256": "6ffcb038b53254bd31debaa15e12dcd4ff24bd63d690e0b644ac6396701cf2e2"
+          }
+        ],
+        "tools": [
+          {
+            "tool": "aih-trust-lint",
+            "version": "1.0.0",
+            "mode": "static",
+            "result": "warn",
+            "counts": {
+              "low": 4
+            }
+          },
+          {
+            "tool": "skillspector",
+            "version": "2.13.7+aih.static.1.924357fc6289fe9a9f5398d8d9c0dee264aa7f68b73ae084945d1c7d18ec548a",
+            "mode": "static",
+            "result": "fail",
+            "counts": {
+              "high": 1,
+              "medium": 6
+            }
+          }
+        ],
+        "notAnalysed": [
+          {
+            "path": "scripts/frame-template.html",
+            "secretsChecked": true
+          }
+        ],
+        "sarif": [
+          {
+            "path": "sarif/934e0513a648613f60027a884bbf2cd0761e70f911c833a2d9bb2a9800429177.sarif",
+            "sha256": "934e0513a648613f60027a884bbf2cd0761e70f911c833a2d9bb2a9800429177"
+          },
+          {
+            "path": "sarif/a51a2cc842a082ae010e2b6e4ac0a2449d8ab924ad0f48182bcf8ab36da160fa.sarif",
+            "sha256": "a51a2cc842a082ae010e2b6e4ac0a2449d8ab924ad0f48182bcf8ab36da160fa"
+          }
+        ],
+        "dependencies": []
+      },
+      "findings": [
+        {
+          "severity": "LOW",
+          "code": "trust.visible-unicode",
+          "tool": "aih-trust-lint",
+          "ruleId": "trust.visible-unicode",
+          "part": "code",
+          "fingerprint": "trust-visible-unicode:scripts/helper.js:c4a49f0383b85fcb5844a3e8c0f406d79f63ef7daec17d88e0d45c3ba18ff534",
+          "confidence": 0.5,
+          "fileSha256": "43c6d69954a46ec34a2a262bcc62a9a7e83e839c739f199cb72646d397c686e3",
+          "text": "scripts/helper.js:51 — trust.visible-unicode: document contains 4 non-ASCII characters; character category: visible-typography; reason: ordinary visible Unicode on instruction/config/executable surface",
+          "path": "scripts/helper.js",
+          "line": 51
+        },
+        {
+          "severity": "LOW",
+          "code": "trust.visible-unicode",
+          "tool": "aih-trust-lint",
+          "ruleId": "trust.visible-unicode",
+          "part": "code",
+          "fingerprint": "trust-visible-unicode:scripts/server.cjs:f5cf9f1d43ad413fe7834d954240492461ab5472d267542b696b0ba95f39ada8",
+          "confidence": 0.5,
+          "fileSha256": "763abf96510e0b892a1141397b31aa82ef900cf87ed34dde94bc8782baf4a7ca",
+          "text": "scripts/server.cjs:118 — trust.visible-unicode: document contains 5 non-ASCII characters; character category: visible-typography; reason: ordinary visible Unicode on instruction/config/executable surface",
+          "path": "scripts/server.cjs",
+          "line": 118
+        },
+        {
+          "severity": "LOW",
+          "code": "trust.visible-unicode",
+          "tool": "aih-trust-lint",
+          "ruleId": "trust.visible-unicode",
+          "part": "code",
+          "fingerprint": "trust-visible-unicode:scripts/start-server.sh:f388b004648273353f482f635d4eda1b63f35d0ba30e1fae5a4c8f29fe879e34",
+          "confidence": 0.5,
+          "fileSha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "text": "scripts/start-server.sh:109 — trust.visible-unicode: document contains 2 non-ASCII characters; character category: visible-typography; reason: ordinary visible Unicode on instruction/config/executable surface",
+          "path": "scripts/start-server.sh",
+          "line": 109
+        },
+        {
+          "severity": "LOW",
+          "code": "trust.visible-unicode",
+          "tool": "aih-trust-lint",
+          "ruleId": "trust.visible-unicode",
+          "part": "text",
+          "fingerprint": "trust-visible-unicode:visual-companion.md:9c7ebc86b7677e78dc17176197e77be1cf4f7c35865937e317c4f3d6699feafe",
+          "confidence": 0.5,
+          "fileSha256": "6ffcb038b53254bd31debaa15e12dcd4ff24bd63d690e0b644ac6396701cf2e2",
+          "text": "visual-companion.md:11 — trust.visible-unicode: document contains 40 non-ASCII characters; character category: visible-typography; reason: ordinary visible Unicode in documentation",
+          "path": "visual-companion.md",
+          "line": 11
+        },
+        {
+          "severity": "MEDIUM",
+          "code": "trust.permission-risk",
+          "tool": "skillspector",
+          "ruleId": "LP3",
+          "part": "text",
+          "fingerprint": null,
+          "confidence": 0.7,
+          "fileSha256": "2c9ca71f94886f9ca9f4aef055f7cafb3e1a9bdf3aeebf8f4cb547c69405d207",
+          "text": "Skill declares no tool scope ('permissions' or 'allowed-tools') but code capabilities were detected: env, network, shell.",
+          "path": "SKILL.md",
+          "line": 1
+        },
+        {
+          "severity": "MEDIUM",
+          "code": "trust.malicious-code",
+          "tool": "skillspector",
+          "ruleId": "RA2",
+          "part": "code",
+          "fingerprint": "a3b2c30e52b72d9ed99fed84c020ce072453b04697f4f184c9268de970914edb",
+          "confidence": 0.65,
+          "fileSha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "text": "Session Persistence",
+          "path": "scripts/start-server.sh",
+          "line": 102
+        },
+        {
+          "severity": "MEDIUM",
+          "code": "trust.malicious-code",
+          "tool": "skillspector",
+          "ruleId": "RA2",
+          "part": "code",
+          "fingerprint": "a3b2c30e52b72d9ed99fed84c020ce072453b04697f4f184c9268de970914edb",
+          "confidence": 0.65,
+          "fileSha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "text": "Session Persistence",
+          "path": "scripts/start-server.sh",
+          "line": 186
+        },
+        {
+          "severity": "MEDIUM",
+          "code": "trust.malicious-code",
+          "tool": "skillspector",
+          "ruleId": "RA2",
+          "part": "code",
+          "fingerprint": "72c100fe5d6d3128aaece0be49962c029cb95703b6df45da1f736801c627186b",
+          "confidence": 0.65,
+          "fileSha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "text": "Session Persistence",
+          "path": "scripts/start-server.sh",
+          "line": 186
+        },
+        {
+          "severity": "MEDIUM",
+          "code": "trust.malicious-code",
+          "tool": "skillspector",
+          "ruleId": "RA2",
+          "part": "code",
+          "fingerprint": "a3b2c30e52b72d9ed99fed84c020ce072453b04697f4f184c9268de970914edb",
+          "confidence": 0.65,
+          "fileSha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "text": "Session Persistence",
+          "path": "scripts/start-server.sh",
+          "line": 187
+        },
+        {
+          "severity": "MEDIUM",
+          "code": "trust.malicious-code",
+          "tool": "skillspector",
+          "ruleId": "RA2",
+          "part": "code",
+          "fingerprint": "72c100fe5d6d3128aaece0be49962c029cb95703b6df45da1f736801c627186b",
+          "confidence": 0.65,
+          "fileSha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a",
+          "text": "Session Persistence",
+          "path": "scripts/start-server.sh",
+          "line": 189
+        },
+        {
+          "severity": "HIGH",
+          "code": "trust.malicious-code",
+          "tool": "skillspector",
+          "ruleId": "TM1",
+          "part": "code",
+          "fingerprint": "cfcff570082293a2f0d8ff84580726582b1114dc18f308571e4f18927f3dbc46",
+          "confidence": 0.95,
+          "fileSha256": "0b5ccbbd57f62d3ed88993f7940b5ee0e5c0fc9b21c550c623da4f6292e47daf",
+          "text": "Tool Parameter Abuse",
+          "path": "scripts/stop-server.sh",
+          "line": 22
+        }
+      ],
+      "findingsStatus": "read",
+      "findingProblems": []
+    },
+    "liveAdvisoriesAvailable": false,
+    "revisions": [],
+    "baseline": {
+      "status": "not-supplied"
+    },
+    "sha256": "919c5a959e58b8e2b1d16ae4d14d99d3314216361bfb6cbf94a21976a4c5483f",
+    "originals": [
+      {
+        "file": "summary.json",
+        "sha256": "919c5a959e58b8e2b1d16ae4d14d99d3314216361bfb6cbf94a21976a4c5483f"
+      },
+      {
+        "file": "summary.sigstore",
+        "sha256": "f27a55b5f3c8e72bebf0b174d877e8fae5012501cb48f7494c40c6c749df832b"
+      },
+      {
+        "file": "sarif/934e0513a648613f60027a884bbf2cd0761e70f911c833a2d9bb2a9800429177.sarif",
+        "sha256": "934e0513a648613f60027a884bbf2cd0761e70f911c833a2d9bb2a9800429177"
+      },
+      {
+        "file": "sarif/a51a2cc842a082ae010e2b6e4ac0a2449d8ab924ad0f48182bcf8ab36da160fa.sarif",
+        "sha256": "a51a2cc842a082ae010e2b6e4ac0a2449d8ab924ad0f48182bcf8ab36da160fa"
+      }
+    ]
+  },
+  "catalogPlan": {
+    "status": "ok",
+    "source": {
+      "repository": "https://github.com/samartomar/aih-catalog",
+      "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+    },
+    "verification": {
+      "status": "verified",
+      "declared": {
+        "repository": "https://github.com/samartomar/aih-catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+      },
+      "source": "local-clone",
+      "checked": {
+        "repository": "https://github.com/samartomar/aih-catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+        "documents": 19,
+        "source": "local-clone"
+      }
+    },
+    "pins": {
+      "catalog": {
+        "repository": "https://github.com/samartomar/aih-catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+      },
+      "sources": [
+        {
+          "framework": "superpowers",
+          "sha256": "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194",
+          "pins": [
+            {
+              "id": "superpowers",
+              "kind": "git",
+              "repository": "https://github.com/obra/superpowers",
+              "commit": "22f0b463e7a5e579904dd6211a520321035526f7"
+            }
+          ]
+        }
+      ],
+      "packages": [
+        {
+          "name": "core",
+          "version": "0.0.0-dev.1",
+          "sha256": "587ba19e75c986d140958ca3071185bcf65fb06f44e73f0d85df5b71f67eee2d",
+          "commit": "bf1b1a9d4132d5603f9bb23fde9ea1ac1cfb8a55"
+        },
+        {
+          "name": "scan",
+          "version": "0.1.0",
+          "sha256": "8d0d21e0ea8687b67fd86ab2268f4616f8854bb0bfbe34cc2f37e26826fb5180",
+          "commit": "0b9b304270039dcc31474bcaaa91d882d59a6327"
+        },
+        {
+          "name": "catalog",
+          "version": "0.0.0-dev.1",
+          "sha256": "672f98b3264742ba9d501e050ccd959f5dfdcb417f24444d4251759ebe744fbb",
+          "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+        }
+      ],
+      "profiles": [
+        {
+          "id": "claude-code",
+          "version": 5,
+          "sha256": "bfa7ec1bc71d7ea140b4a88d2c72115bdc585fac4efb746c2679ae94322fa843"
+        }
+      ]
+    },
+    "client": "claude-code",
+    "selection": [
+      "superpowers.skill.brainstorming"
+    ],
+    "execution": "preview-only",
+    "notice": "Preview the planned project changes. Review installation verifies the required source files and asks Core for an approval review.",
+    "plan": {
+      "status": "ok",
+      "data": {
+        "repository": "https://github.com/samartomar/aih-catalog",
+        "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+      },
+      "profiles": [
+        {
+          "id": "claude-code",
+          "version": 5
+        }
+      ],
+      "plan": [
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".aihq/notices/superpowers/LICENSE",
+          "from": {
+            "sourceId": "superpowers",
+            "sourcePath": "LICENSE",
+            "sha256": "a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400"
+          },
+          "executable": false,
+          "items": [
+            "superpowers.skill.brainstorming"
+          ],
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/SKILL.md",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/SKILL.md",
+            "sha256": "2c9ca71f94886f9ca9f4aef055f7cafb3e1a9bdf3aeebf8f4cb547c69405d207"
+          },
+          "executable": false,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/builder-check-prompt.md",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/builder-check-prompt.md",
+            "sha256": "36d51a4723d6f0a3ce5811a0ea3b3a8424f07533947e1355f5d8cb8cce40c55e"
+          },
+          "executable": false,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/scripts/frame-template.html",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/scripts/frame-template.html",
+            "sha256": "6a8a4e58bd6a44b904e2e3c57de774481d909204597e1498de53f1b2fecc4c4e"
+          },
+          "executable": false,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/scripts/helper.js",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/scripts/helper.js",
+            "sha256": "43c6d69954a46ec34a2a262bcc62a9a7e83e839c739f199cb72646d397c686e3"
+          },
+          "executable": false,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/scripts/server.cjs",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/scripts/server.cjs",
+            "sha256": "763abf96510e0b892a1141397b31aa82ef900cf87ed34dde94bc8782baf4a7ca"
+          },
+          "executable": false,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/scripts/start-server.sh",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/scripts/start-server.sh",
+            "sha256": "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a"
+          },
+          "executable": true,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/scripts/stop-server.sh",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/scripts/stop-server.sh",
+            "sha256": "0b5ccbbd57f62d3ed88993f7940b5ee0e5c0fc9b21c550c623da4f6292e47daf"
+          },
+          "executable": true,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        },
+        {
+          "op": "write",
+          "root": "project",
+          "path": ".claude/skills/brainstorming/visual-companion.md",
+          "from": {
+            "item": "superpowers.skill.brainstorming",
+            "sourceId": "superpowers",
+            "sourcePath": "skills/brainstorming/visual-companion.md",
+            "sha256": "6ffcb038b53254bd31debaa15e12dcd4ff24bd63d690e0b644ac6396701cf2e2"
+          },
+          "executable": false,
+          "item": "superpowers.skill.brainstorming",
+          "clis": [
+            "claude-code"
+          ]
+        }
+      ],
+      "missing": [],
+      "unavailable": [],
+      "clashes": [],
+      "duplicates": [],
+      "references": [
+        {
+          "kind": "name",
+          "item": "superpowers.skill.brainstorming",
+          "file": "skills/brainstorming/SKILL.md",
+          "name": "superpowers:writing-plans",
+          "clis": [
+            "claude-code"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missingPlanSelection": {
+    "status": "unavailable",
+    "reason": "Choose exact items from the current Catalog."
+  },
+  "policyPreview": {
+    "status": "preview",
+    "schema": "urn:aihq:core:organization:0.1.0",
+    "sources": {
+      "frameworks": [
+        "superpowers",
+        "ecc"
+      ],
+      "published": [
+        {
+          "repository": "https://github.com/samartomar/aih-catalog",
+          "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+        }
+      ],
+      "own": {
+        "kinds": []
+      }
+    },
+    "entriesCount": 721,
+    "entriesSample": [
+      {
+        "id": "exclude-38a7d2fc874c633e52aa7d47",
+        "obligation": "prohibited",
+        "content": {
+          "item": "ecc.agent.a11y-architect",
+          "framework": "ecc"
+        }
+      },
+      {
+        "id": "exclude-fb121e2317fae2a27fd5a183",
+        "obligation": "prohibited",
+        "content": {
+          "item": "ecc.agent.agent-evaluator",
+          "framework": "ecc"
+        }
+      },
+      {
+        "id": "exclude-88291149f9dcaad7ff955f4b",
+        "obligation": "prohibited",
+        "content": {
+          "item": "ecc.agent.architect",
+          "framework": "ecc"
+        }
+      },
+      {
+        "id": "exclude-94eb9bedf51282ebb9b843f9",
+        "obligation": "prohibited",
+        "content": {
+          "item": "ecc.agent.bengali-reviewer",
+          "framework": "ecc"
+        }
+      },
+      {
+        "id": "exclude-d545f84b354b1105f1ce101a",
+        "obligation": "prohibited",
+        "content": {
+          "item": "ecc.agent.build-error-resolver",
+          "framework": "ecc"
+        }
+      },
+      {
+        "id": "exclude-1c5e1835fd7788eae6e02c60",
+        "obligation": "prohibited",
+        "content": {
+          "item": "ecc.agent.chief-of-staff",
+          "framework": "ecc"
+        }
+      }
+    ],
+    "companions": [],
+    "selection": {
+      "format": "aih-workbench-team-selection/1",
+      "organization": "Lab Organization",
+      "source": "",
+      "clients": [
+        "claude-code",
+        "codex"
+      ],
+      "items": [
+        "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194/superpowers.skill.brainstorming",
+        "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194/superpowers.skill.writing-plans",
+        "f043fe7b309090ec463228d137d6862dfa60755f9cd6a6f17f7c7f94e085b224/ecc.skill.tdd-workflow"
+      ],
+      "versions": {
+        "core": "0.0.0-dev.1",
+        "scan": "0.1.0",
+        "catalog": "0.0.0-dev.1"
+      },
+      "files": [],
+      "versionInputs": {
+        "packages": {
+          "core": {
+            "sha256": "587ba19e75c986d140958ca3071185bcf65fb06f44e73f0d85df5b71f67eee2d",
+            "commit": "bf1b1a9d4132d5603f9bb23fde9ea1ac1cfb8a55"
+          },
+          "catalog": {
+            "sha256": "672f98b3264742ba9d501e050ccd959f5dfdcb417f24444d4251759ebe744fbb",
+            "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+          },
+          "scan": {
+            "sha256": "8d0d21e0ea8687b67fd86ab2268f4616f8854bb0bfbe34cc2f37e26826fb5180",
+            "commit": "0b9b304270039dcc31474bcaaa91d882d59a6327"
+          }
+        },
+        "catalog": {
+          "repository": "https://github.com/samartomar/aih-catalog",
+          "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8"
+        }
+      },
+      "organizationId": "lab-org"
+    },
+    "entryIds": [],
+    "retained": [],
+    "changes": [],
+    "admission": [
+      {
+        "client": "claude-code",
+        "status": "ok",
+        "value": {
+          "admitted": false,
+          "denials": [
+            {
+              "code": "AUTHORITY_DENIED",
+              "reason": "framework-unlisted",
+              "rule": "sources.frameworks",
+              "managementId": "aih.agent.duplicate-resolver",
+              "step": 0,
+              "message": "The framework aih of `aih.agent.duplicate-resolver` is outside the organization’s allowed frameworks."
+            }
+          ],
+          "advisory": [],
+          "fulfilment": [],
+          "scanSigners": null
+        }
+      },
+      {
+        "client": "codex",
+        "status": "ok",
+        "value": {
+          "admitted": false,
+          "denials": [
+            {
+              "code": "AUTHORITY_DENIED",
+              "reason": "framework-unlisted",
+              "rule": "sources.frameworks",
+              "managementId": "aih.agent.duplicate-resolver",
+              "step": 10,
+              "message": "The framework aih of `aih.agent.duplicate-resolver` is outside the organization’s allowed frameworks."
+            }
+          ],
+          "advisory": [],
+          "fulfilment": [],
+          "scanSigners": null
+        }
+      }
+    ],
+    "itemAdmission": [],
+    "requiredInputs": [],
+    "policyId": "lab-org",
+    "obligationCounts": {
+      "prohibited": 718,
+      "permitted": 3
+    },
+    "nonProhibitedEntries": [
+      {
+        "id": "selected-0a4fc0268022c60a7524209e",
+        "obligation": "permitted",
+        "scopes": [
+          "project"
+        ],
+        "clients": [
+          "claude-code",
+          "codex"
+        ],
+        "content": {
+          "item": "ecc.skill.tdd-workflow",
+          "framework": "ecc"
+        }
+      },
+      {
+        "id": "selected-58c94d8d57270284a0b49ce8",
+        "obligation": "permitted",
+        "scopes": [
+          "project"
+        ],
+        "clients": [
+          "claude-code",
+          "codex"
+        ],
+        "content": {
+          "item": "superpowers.skill.brainstorming",
+          "framework": "superpowers"
+        }
+      },
+      {
+        "id": "selected-fa53900b9b574b1c4a7ab5de",
+        "obligation": "permitted",
+        "scopes": [
+          "project"
+        ],
+        "clients": [
+          "claude-code",
+          "codex"
+        ],
+        "content": {
+          "item": "superpowers.skill.writing-plans",
+          "framework": "superpowers"
+        }
+      }
+    ]
+  },
+  "policyRefusal": {
+    "status": "unavailable",
+    "error": "Choose CLI targets supported by the pinned Catalog and Core registry."
+  },
+  "recorded": {
+    "adminTeamSelection": {
+      "clients": [
+        "claude-code",
+        "codex"
+      ],
+      "files": [],
+      "format": "aih-workbench-team-selection/1",
+      "items": [
+        "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194/superpowers.skill.brainstorming",
+        "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194/superpowers.skill.writing-plans",
+        "f043fe7b309090ec463228d137d6862dfa60755f9cd6a6f17f7c7f94e085b224/ecc.skill.tdd-workflow"
+      ],
+      "organization": "Lab Organization",
+      "organizationId": "lab-org",
+      "source": "",
+      "versionInputs": {
+        "catalog": {
+          "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+          "repository": "https://github.com/samartomar/aih-catalog"
+        },
+        "packages": {
+          "catalog": {
+            "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+            "sha256": "672f98b3264742ba9d501e050ccd959f5dfdcb417f24444d4251759ebe744fbb"
+          },
+          "core": {
+            "commit": "bf1b1a9d4132d5603f9bb23fde9ea1ac1cfb8a55",
+            "sha256": "587ba19e75c986d140958ca3071185bcf65fb06f44e73f0d85df5b71f67eee2d"
+          },
+          "scan": {
+            "commit": "0b9b304270039dcc31474bcaaa91d882d59a6327",
+            "sha256": "8d0d21e0ea8687b67fd86ab2268f4616f8854bb0bfbe34cc2f37e26826fb5180"
+          }
+        }
+      },
+      "versions": {
+        "catalog": "0.0.0-dev.1",
+        "core": "0.0.0-dev.1",
+        "scan": "0.1.0"
+      }
+    },
+    "draftVersionPins": {
+      "versionSet": "installed",
+      "versions": {
+        "catalog": "0.0.0-dev.1",
+        "core": "0.0.0-dev.1",
+        "scan": "0.1.0"
+      }
+    },
+    "individualSetup": {
+      "accountable": "",
+      "accountableContact": "",
+      "assistance": "direct",
+      "baseItems": {
+        "claude-code": [
+          "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194/superpowers.skill.writing-plans"
+        ],
+        "codex": [
+          "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194/superpowers.skill.brainstorming"
+        ],
+        "gemini": []
+      },
+      "bases": {
+        "claude-code": "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194",
+        "codex": "7efe1da7c11d6f37458f258abf4bc7f4aa0c5055a4642602420e75a8d1f11194",
+        "gemini": "913c25278524f4f8564b886e2c9db5739736b5791754637547845e771cdec2dc"
+      },
+      "catalogChoices": {
+        "f043fe7b309090ec463228d137d6862dfa60755f9cd6a6f17f7c7f94e085b224/ecc.skill.tdd-workflow": "72a4c8f8dabeead518afd68e14e8ddc440df18a1b1727a12a8841f2b1428cb08"
+      },
+      "clients": [
+        "claude-code",
+        "codex",
+        "gemini"
+      ],
+      "files": [],
+      "firstTask": "Lab behaviour check",
+      "format": "aih-workbench-setup/1",
+      "goal": "",
+      "guides": "included",
+      "inputValues": {},
+      "instructionUpdates": "allowed",
+      "instructions": "Use writing-plans before brainstorming in this repository.",
+      "items": [
+        "f043fe7b309090ec463228d137d6862dfa60755f9cd6a6f17f7c7f94e085b224/ecc.skill.tdd-workflow"
+      ],
+      "organization": "",
+      "organizationId": "",
+      "ownSources": [],
+      "policyLabel": "",
+      "policyRepository": "",
+      "registrySurface": "cli",
+      "reviewed": "",
+      "scope": "user",
+      "source": "",
+      "toolClientExclusions": [
+        "gemini"
+      ],
+      "toolExclusions": [
+        "de2d2d48fa3e413d263470a01f586ab107943e2bc05745ee34a74b132f4eb7db/serena.ai-setup.serena"
+      ],
+      "toolPlatform": "linux-x64",
+      "toolUpstream": [],
+      "tools": [],
+      "versionInputs": {
+        "catalog": {
+          "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+          "repository": "https://github.com/samartomar/aih-catalog"
+        },
+        "packages": {
+          "catalog": {
+            "commit": "b4e839f4c97d928410f68d7f0f031064ca431af8",
+            "sha256": "672f98b3264742ba9d501e050ccd959f5dfdcb417f24444d4251759ebe744fbb"
+          },
+          "core": {
+            "commit": "bf1b1a9d4132d5603f9bb23fde9ea1ac1cfb8a55",
+            "sha256": "587ba19e75c986d140958ca3071185bcf65fb06f44e73f0d85df5b71f67eee2d"
+          },
+          "scan": {
+            "commit": "0b9b304270039dcc31474bcaaa91d882d59a6327",
+            "sha256": "8d0d21e0ea8687b67fd86ab2268f4616f8854bb0bfbe34cc2f37e26826fb5180"
+          }
+        }
+      },
+      "versionSet": "",
+      "versions": {
+        "catalog": "0.0.0-dev.1",
+        "core": "0.0.0-dev.1",
+        "scan": "0.1.0"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AIHQ Workbench",
+  "description": "Enterprise AI catalog governance workbench for authoring member policy rules, previewing with Core, and recording policy reviews.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

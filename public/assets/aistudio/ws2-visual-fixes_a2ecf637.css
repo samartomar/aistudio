@@ -1,0 +1,35 @@
+/* WS2 visual fixes. Load LAST, after ws2.css. Two observed problems only; no other changes.
+   1. Light theme: place-bar links, the home action's reason and the rail's "On this page" buttons read the dark
+      theme's --approved-copy-soft (#b3b5bc) on cream, about 2:1. They now use a warm dark grey, #5c5850
+      (relative luminance about 0.098). That is about 5.8:1 on #efe9dc, darker than any cream surface in the 375px light
+      capture, and about 6.5:1 on #f7f3ea. Hover and current keep their ws2.css colours, because these rules skip them.
+   2. At 375px the "Places" disclosure summary was cut off mid-sentence (ws1.css: nowrap + overflow:hidden). It now wraps,
+      and an open/closed chevron drawn in currentColor (the ink colour, well above 3:1 in both themes) shows its state. */
+
+/* ---------- 1. light-theme copy-soft contrast ---------- */
+html[data-workbench-theme="light"] #intake-view {--ws2-copy-soft:#5c5850}
+html[data-workbench-theme="light"] #intake-view .ws2-nav .ws2-nav-link:not(:hover):not([aria-current]) {color:var(--ws2-copy-soft)}
+html[data-workbench-theme="light"] #intake-view .ws2-main-reason:not(.ws2-main-condition) {color:var(--ws2-copy-soft)}
+html[data-workbench-theme="light"] #intake-view .ws2-rail .w3-index-button:not(:hover):not([aria-current]) {color:var(--ws2-copy-soft)}
+
+/* ---------- 2. narrow Places summary: wrap, plus a visible open/closed arrow ---------- */
+@media (max-width:700px) {
+  html #intake-view .ws2-nav-narrow > summary {
+    position:relative;display:block;list-style:none;
+    white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0;
+    padding-inline:12px 42px;
+  }
+  html #intake-view .ws2-nav-narrow > summary::-webkit-details-marker {display:none}
+  html #intake-view .ws2-nav-narrow > summary::marker {content:""}
+  /* Chevron: points down when closed and up when open. */
+  html #intake-view .ws2-nav-narrow > summary::after {
+    content:"";position:absolute;inset-inline-end:17px;top:50%;
+    inline-size:8px;block-size:8px;
+    border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+    transform:translateY(-70%) rotate(45deg);
+  }
+  html #intake-view .ws2-nav-narrow[open] > summary::after {transform:translateY(-25%) rotate(-135deg)}
+}
+@media (max-width:700px) and (prefers-reduced-motion:no-preference) {
+  html #intake-view .ws2-nav-narrow > summary::after {transition:transform .15s ease}
+}

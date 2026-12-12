@@ -1,0 +1,109 @@
+/* W03: setup map styles copied unchanged from .scratch/workbench-next-screens-20261205/study.css (map parts only). */
+@scope (#wb-map-study) {
+.pickers,.tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem 1.2rem;margin-bottom:.55rem}
+.pickers>div{display:flex;align-items:center;gap:.55rem}
+.tools{gap:.45rem .6rem}
+button,input,select{font:inherit;color:inherit}
+.tools button,.pickers select{border:1px solid var(--line);background:var(--surface);border-radius:.4rem;padding:.3rem .55rem;min-height:34px}
+.tools button{cursor:pointer}
+.searchbox{position:relative}
+input[type=search]{padding:.35rem .55rem;width:15rem;max-width:100%;border:1px solid var(--line);border-radius:.4rem;min-height:34px}
+.matches{position:absolute;z-index:9;left:0;top:100%;min-width:100%;background:var(--surface);box-shadow:0 6px 22px #0002;border-radius:.4rem;overflow:hidden;font-size:.9rem}
+.matches button{display:block;width:100%;text-align:left;border:0;background:var(--surface);padding:.4rem .6rem;cursor:pointer;white-space:nowrap}
+.matches button:hover,.matches button:focus{background:var(--printed)}
+.matches:not(:empty){border:1px solid var(--line)}
+.stage{position:relative;height:560px;min-height:320px;max-height:900px;overflow:hidden;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas.drag{cursor:grabbing}canvas.hit{cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.state{margin:.55rem 0 0;font-size:.82rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:.2rem 1.1rem}
+.state b{color:var(--ink);font-weight:600}
+
+/* A Â· Bloom â€” the node's own label plate, unfolded */
+.plate{position:absolute;left:0;top:0;width:min(320px,calc(100% - 16px));max-height:calc(100% - 16px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-inline-start:3px solid var(--blue);border-radius:var(--r-lg);box-shadow:none;font-size:13px;overflow:hidden}
+.plate.in{animation:bloom .2s cubic-bezier(.16,1,.3,1)}
+@keyframes bloom{from{transform:scale(.35);opacity:0}}
+.p-head{display:flex;align-items:center;gap:.5rem;padding:.42rem .65rem;background:var(--tint);font-size:10.5px}
+.p-head b{color:var(--blue);letter-spacing:.06em;filter:brightness(.82)}
+.p-head span{color:var(--muted);margin-right:auto}
+.p-head button{border:1px solid var(--line);background:var(--surface);border-radius:5px;font-size:10px;padding:1px 6px;cursor:pointer;color:var(--muted)}
+.plate h3{margin:.45rem .7rem .12rem;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.p-text{margin:0 .7rem .5rem;color:var(--ink);line-height:1.55;font-size:12.6px}
+/* the card is for reading: the whole description and the item's Scan details sit in one body that scrolls when the card would outgrow the map */
+.p-head,.plate h3,.row,.p-acts,.p-foot{flex:none}
+.p-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-top:.15rem}
+.p-scan{margin:0 .7rem .5rem;border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem .45rem;background:var(--paper)}
+.s-head{display:flex;align-items:center;gap:.4rem;font-size:10.5px;margin-bottom:.35rem}
+.s-head b{letter-spacing:.06em;color:var(--ink)}
+.s-head small{color:var(--muted);border:1px dashed var(--line);border-radius:4px;padding:0 4px;font-size:9.5px}
+.s-state{margin-left:auto;font-weight:600;font-size:11px;color:var(--ink)}
+.p-use .s-head{margin-bottom:0}.p-use .s-state{margin-left:0}.s-size{margin-left:auto;color:var(--ink);font-size:11.5px}.s-score{color:var(--ink)}
+.s-state.ok{color:var(--approved-local-indicator)}.s-state.warn{color:var(--warn)}
+.p-scan dl{display:grid;grid-template-columns:auto 1fr;gap:.2rem .8rem;margin:0;font-size:11.8px;line-height:1.45}
+.p-scan dt{color:var(--muted)}.p-scan dd{margin:0;color:var(--ink);text-align:right}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:700;letter-spacing:.03em;background:var(--surface)}
+.chip.caution{border-color:var(--warn);color:var(--warn);background:var(--surface)}
+.chip.stop{border-color:var(--high);color:var(--high);background:var(--high-bg)}
+.chip.none{color:var(--muted)}
+.s-note{margin:.35rem 0 0;font-size:10.5px;color:var(--muted);line-height:1.4}
+.p-id{margin:0 .7rem .55rem;font:9.5px ui-monospace,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:.55rem;width:100%;border:0;border-top:1px solid var(--line);background:var(--surface);padding:.4rem .7rem;text-align:left;font-size:12.5px}
+button.row{cursor:pointer}button.row:hover{background:color-mix(in srgb,var(--blue) 6%,var(--surface))}
+.row i{flex:none;width:26px;height:15px;border-radius:9px;background:var(--ix-icon-quiet);position:relative;transition:background .15s}
+.row i::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--surface);transition:transform .15s cubic-bezier(.16,1,.3,1)}
+.row.on i{background:var(--blue)}.row.on i::after{transform:translateX(11px)}
+.row span{font-weight:600}.row em{font-style:normal;color:var(--muted);margin-left:auto;text-align:right}
+.row.on em{color:var(--ink)}.row.note{color:var(--muted)}.row.note span{font-weight:500}
+.row kbd,.c-act kbd{flex:none;font:10px ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--muted);background:var(--surface)}
+.p-acts{display:flex;flex-wrap:wrap;gap:.4rem;padding:.45rem .7rem;border-top:1px solid var(--line)}
+.p-acts button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:.25rem .55rem;font-size:12px;cursor:pointer}
+.p-foot{display:flex;align-items:center;gap:.5rem;justify-content:space-between;border-top:1px solid var(--line);padding:.3rem .5rem;font-size:11px;color:var(--muted)}
+.p-foot button{border:0;background:none;font-size:16px;line-height:1;padding:.15rem .5rem;cursor:pointer;color:var(--ink);border-radius:5px}
+.p-foot button:hover{background:var(--printed)}
+
+/* C Â· Console â€” docked card, key menu and a leader line (the ai-continuum treatment) */
+.console{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;gap:14px;align-items:center;max-width:min(64%,520px);pointer-events:none}
+.console>*{pointer-events:auto}
+.c-card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #1f243326;min-width:220px;max-width:300px;font-size:13px}
+.c-card h3{margin:.65rem .85rem .2rem;font-size:15px;overflow-wrap:anywhere}
+.c-card .p-text{margin:0 .85rem .6rem;max-height:118px;overflow:auto;display:block}
+.c-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:6px .85rem;font-size:11.5px}
+.c-row .k{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:9.5px;align-self:center}
+.c-menu{display:flex;flex-direction:column;gap:8px}
+.c-act{display:inline-flex;align-items:center;gap:9px;border:0;background:none;padding:0;cursor:pointer;font-size:13px;text-align:left;text-shadow:0 0 4px var(--surface),0 0 4px var(--surface)}
+.c-act kbd{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:12px}
+.c-act:hover kbd{border-color:var(--muted)}
+.console.far{left:auto;right:12px;flex-direction:row-reverse}
+@media (max-width:620px){.console.far{top:8px;bottom:auto;flex-direction:column}.console{left:8px;right:8px;top:auto;bottom:8px;transform:none;max-width:none;flex-direction:column;align-items:stretch;gap:8px}.c-card{max-width:none}.c-card .p-text{max-height:54px}.c-menu{flex-direction:row;flex-wrap:wrap;gap:6px 12px}}
+
+.plate[hidden],.console[hidden]{display:none}
+
+ .pickers {border-block:1px solid var(--line);padding-block:.75rem;margin:0;gap:.65rem 1.3rem}
+ .pickers label,.tools {font-size:.88rem}
+ .tools {padding:.6rem 0;margin:0}
+ .tools input,.tools button,.pickers select {background:var(--surface);color:var(--ink);border-color:var(--line)}
+ .stage {border:0;border-block:1px solid var(--line);border-radius:0;background:var(--paper);height:clamp(400px,63vh,660px)}
+ .state {padding:.65rem 0;border-bottom:1px solid var(--line);color:var(--muted);margin:0}
+ .state b {color:var(--ink)}
+ .p-use .s-head {flex-wrap:wrap}
+ .plate {color:var(--ink);background:var(--surface)}
+ .plate .p-head b {color:var(--blue);filter:none}
+ .row.on i::after,.row i::after {background:var(--onblue)}
+ 
+
+
+ .pickers input {accent-color:var(--blue)}
+ .tools button:hover,.p-head button:hover,.p-acts button:hover {background:var(--printed);border-color:var(--ix-icon-quiet)}
+ :is(button,input,select,canvas):focus-visible {outline:2px solid var(--blue);outline-offset:-2px}
+ .tools>:first-child {margin-right:auto}
+ @media (max-width:600px){.tools .searchbox,.tools input[type=search]{width:100%}.tools button,.pickers select{min-height:42px}.stage{height:435px}}
+}
+#wb-map-study .p-body .ix-summary { display:block; overflow-wrap:anywhere; }
+#wb-map-study .p-body .ix-summary > div { display:block; }
+#wb-map-study .p-body table { display:block; overflow-x:auto; }
+#wb-map-study .plate .row.note em { overflow-wrap:anywhere; }
+#wb-map-study .plate { overflow:auto; }
+#wb-map-study .map-tool-rows { overflow:auto; max-height:40%; flex:0 1 auto; }
+#wb-map-study .p-body { min-height:48px; }
+#wb-map-study .stage { isolation:isolate; }
+#wb-map-study .map-empty {position:absolute;inset:44% 1rem auto;text-align:center;color:var(--muted);pointer-events:none;}

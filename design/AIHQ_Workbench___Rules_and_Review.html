@@ -1,0 +1,954 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIHQ Workbench — Rules and review</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="501004f199e77a16===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#34D399',
+        'on-success': '#052E1E',
+        'success-container': '#0F3D2C',
+        'on-success-container': '#A7F3D0',
+        'warning': '#FBBF24',
+        'on-warning': '#2B1D00',
+        'warning-container': '#3E2C00',
+        'on-warning-container': '#FDE68A',
+        'light-primary': '#6050AF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#9D8DF1',
+        'light-on-primary-container': '#331F80',
+        'light-secondary': '#605980',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DAD1FF',
+        'light-on-secondary-container': '#5F587F',
+        'light-tertiary': '#695F00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#BDAD25',
+        'light-on-tertiary-container': '#474000',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FDF8FF',
+        'light-on-background': '#1C1B21',
+        'light-surface': '#FDF8FF',
+        'light-surface-dim': '#DDD8E1',
+        'light-surface-bright': '#FDF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F2FB',
+        'light-surface-container': '#F1ECF5',
+        'light-surface-container-high': '#EBE6EF',
+        'light-surface-container-highest': '#E6E1EA',
+        'light-on-surface': '#1C1B21',
+        'light-surface-variant': '#E6E0F0',
+        'light-on-surface-variant': '#484552',
+        'light-outline': '#797583',
+        'light-outline-variant': '#C9C4D3',
+        'light-inverse-surface': '#312F36',
+        'light-inverse-on-surface': '#F4EFF8',
+        'light-inverse-primary': '#C9BEFF',
+        'dark-primary': '#C9BEFF',
+        'dark-on-primary': '#311C7E',
+        'dark-primary-container': '#9D8DF1',
+        'dark-on-primary-container': '#331F80',
+        'dark-secondary': '#C9C1ED',
+        'dark-on-secondary': '#312C4F',
+        'dark-secondary-container': '#4A4469',
+        'dark-on-secondary-container': '#BBB3DF',
+        'dark-tertiary': '#DAC941',
+        'dark-on-tertiary': '#373100',
+        'dark-tertiary-container': '#BDAD25',
+        'dark-on-tertiary-container': '#474000',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#141319',
+        'dark-on-background': '#E6E1EA',
+        'dark-surface': '#141319',
+        'dark-surface-dim': '#141319',
+        'dark-surface-bright': '#3A383F',
+        'dark-surface-container-lowest': '#0F0D13',
+        'dark-surface-container-low': '#1C1B21',
+        'dark-surface-container': '#201F25',
+        'dark-surface-container-high': '#2B2930',
+        'dark-surface-container-highest': '#36343B',
+        'dark-on-surface': '#E6E1EA',
+        'dark-surface-variant': '#484552',
+        'dark-on-surface-variant': '#C9C4D3',
+        'dark-outline': '#938F9D',
+        'dark-outline-variant': '#484552',
+        'dark-inverse-surface': '#E6E1EA',
+        'dark-inverse-on-surface': '#312F36',
+        'dark-inverse-primary': '#6050AF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Application Bar -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-low dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-[1360px] mx-auto px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-lg">
+        <!-- Brand & Role Switcher -->
+        <div class="flex flex-wrap items-center gap-gutter-xl">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-7 h-7 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">deployed_code</span>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">AIHQ</span>
+              <span class="text-light-outline dark:text-dark-outline">/</span>
+              <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Workbench</span>
+            </div>
+          </div>
+
+          <nav aria-label="Workspace role" class="inline-flex items-center p-gutter-xs rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant">
+            <button type="button" class="px-gutter-md py-gutter-xs rounded font-label text-label-md bg-light-primary dark:bg-dark-secondary-container text-light-on-primary dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Enterprise Admin</span>
+            </button>
+            <button type="button" class="px-gutter-md py-gutter-xs rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Enterprise User</span>
+            </button>
+            <button type="button" class="px-gutter-md py-gutter-xs rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-md">Individual User</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Global Utility Actions -->
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">badge</span>
+            <span data-design-text-token="label-md">Profiles</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-md">Diagnostics</span>
+          </button>
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">description</span>
+            <span data-design-text-token="label-md">Reports</span>
+          </button>
+          <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">light_mode</span>
+            <span id="theme-toggle-label" data-design-text-token="label-md">Switch to light</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Context Metadata Strip -->
+      <div class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+        <div class="max-w-[1360px] mx-auto px-page-margin py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-lg">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Team</span>
+              <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Local organization selection</span>
+            </div>
+            <span class="text-light-outline-variant dark:text-dark-outline-variant">|</span>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Project folder</span>
+              <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface bg-light-surface-container dark:bg-dark-surface-container px-gutter-sm py-gutter-xs rounded-sm" data-design-text-token="mono-sm">project</span>
+            </div>
+            <span class="text-light-outline-variant dark:text-dark-outline-variant">|</span>
+            <div class="flex items-center gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Catalog data</span>
+              <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="mono-sm">b4e839f (host default)</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <span class="w-2 h-2 rounded-full bg-light-outline dark:bg-dark-outline"></span>
+              <span data-design-text-token="label-md">Members: Not published · nothing shared</span>
+            </span>
+            <span id="header-review-pill" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-warning-container border border-warning font-label text-label-md text-on-warning-container">
+              <span class="w-2 h-2 rounded-full bg-warning"></span>
+              <span id="header-review-text" data-design-text-token="label-md">Review: Not reviewed</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workflow Stepper -->
+      <div class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low">
+        <nav aria-label="Catalog governance workflow" class="max-w-[1360px] mx-auto px-page-margin py-gutter-sm flex items-center gap-gutter-sm overflow-x-auto">
+          <a href="#overview" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span data-design-text-token="label-md">Overview</span>
+          </a>
+
+          <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant px-gutter-xs" data-design-text-token="label-sm">Define</span>
+          <a href="#org" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span data-design-text-token="label-md">Organization</span>
+          </a>
+          <a href="#pins" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span data-design-text-token="label-md">Version pins</span>
+          </a>
+          <a href="#catalog" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-success"></span>
+            <span data-design-text-token="label-md">Catalog</span>
+          </a>
+          <a href="#sources" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full border border-light-outline dark:border-dark-outline"></span>
+            <span data-design-text-token="label-md">Own sources</span>
+          </a>
+
+          <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant px-gutter-xs" data-design-text-token="label-sm">Check</span>
+          <a href="#evidence" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full border border-light-outline dark:border-dark-outline"></span>
+            <span data-design-text-token="label-md">Evidence</span>
+          </a>
+          <a href="#rules-summary" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-secondary-container border border-light-primary dark:border-dark-primary font-label text-label-md text-light-on-primary-container dark:text-dark-on-surface whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-light-primary dark:bg-dark-primary"></span>
+            <span data-design-text-token="label-md">Rules and review</span>
+          </a>
+
+          <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant px-gutter-xs" data-design-text-token="label-sm">Hand over</span>
+          <a href="#publish" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full border border-light-outline dark:border-dark-outline"></span>
+            <span data-design-text-token="label-md">Publish</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <div class="flex-1 max-w-[1360px] w-full mx-auto px-page-margin py-gutter-xl grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-gutter-xl items-start">
+
+      <!-- Primary Authoring Column -->
+      <main class="flex flex-col gap-section min-w-0">
+
+        <!-- Page Title Header -->
+        <div class="flex flex-wrap items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">Check it · Enterprise Admin</span>
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="headline-lg">Rules and review</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Rules for members, checked with Core, then recorded as reviewed.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <a href="#core-review" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">verified_user</span>
+              <span data-design-text-token="label-lg">Jump to Core review</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Section 1: The rules in this draft (At-a-glance Summary Grid) -->
+        <section id="rules-summary" aria-labelledby="heading-draft-summary">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 id="heading-draft-summary" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">The rules in this draft</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Live readout of your browser draft. Edit or add rules in the authoring panel below.</p>
+              </div>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container border border-success font-label text-label-md text-on-success-container">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">rule</span>
+                <span data-design-text-token="label-md">2 active rules</span>
+              </span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Require</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">—</span>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Recommend</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">—</span>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-success p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-success" data-design-text-token="label-md">Permit</span>
+                <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">AIH Extensions (framework) · AIH (framework)</span>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Prohibit</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">—</span>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">MCP</span>
+                <span class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="mono-md">inherit</span>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-md">Imported starting policy</span>
+                <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">none</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Section 2: Rules for members (Draft policy rules) -->
+        <section id="draft-rules" aria-labelledby="heading-draft-rules">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-xl">
+            <header class="flex flex-wrap items-start justify-between gap-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+              <div>
+                <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Rules for members</span>
+                <h2 id="heading-draft-rules" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-gutter-xs" data-design-text-token="headline-md">Draft policy rules</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Changes your draft in this browser only.</p>
+              </div>
+            </header>
+
+            <!-- Active Authored Rules List -->
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Configured rules in draft</h3>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">2 framework rules</span>
+              </div>
+
+              <div class="grid grid-cols-1 gap-gutter-sm">
+                <!-- Rule Row 1 -->
+                <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-md">
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container border border-success font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Permitted</span>
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">AIH Extensions</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">scope: framework</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md">Edit rule for AIH Extensions</span>
+                    </button>
+                    <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md">Review reversion for AIH Extensions</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Rule Row 2 -->
+                <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                  <div class="flex items-center gap-gutter-md">
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-success-container border border-success font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Permitted</span>
+                    <div class="flex flex-col">
+                      <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">AIH</span>
+                      <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">scope: framework</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-gutter-sm">
+                    <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md">Edit rule for AIH</span>
+                    </button>
+                    <button type="button" class="px-gutter-md py-gutter-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md">Review reversion for AIH</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-panel A: Starting Policy -->
+            <details open class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg">
+              <summary class="cursor-pointer font-title text-title-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-between">
+                <span data-design-text-token="title-md">Starting policy</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Base template &amp; framework</span>
+              </summary>
+
+              <div class="mt-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Starting policy template</span>
+                  <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+                    <option selected>Permit one framework for review</option>
+                    <option>Strict enterprise allowlist</option>
+                    <option>Open developer baseline</option>
+                  </select>
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Starting framework</span>
+                  <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+                    <option selected>AIH</option>
+                    <option>AIH Extensions</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="mt-gutter-md flex items-center justify-end">
+                <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">visibility</span>
+                  <span data-design-text-token="label-lg">Preview starting policy</span>
+                </button>
+              </div>
+            </details>
+
+            <!-- Sub-panel B: Framework defaults and exceptions -->
+            <details open class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg">
+              <summary class="cursor-pointer font-title text-title-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-between">
+                <span data-design-text-token="title-md">Framework defaults and exceptions</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Add or override a rule</span>
+              </summary>
+
+              <div class="mt-gutter-lg flex flex-col gap-gutter-xl">
+                <!-- 2x2 Rule Configuration Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Rule scope</span>
+                    <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary">
+                      <option selected>Framework default</option>
+                      <option>Catalog item exception</option>
+                      <option>Repository override</option>
+                    </select>
+                  </label>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Rule subject</span>
+                    <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary">
+                      <option selected>Choose policy scope</option>
+                      <option>AIH</option>
+                      <option>AIH Extensions</option>
+                    </select>
+                  </label>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Rule effect</span>
+                    <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary">
+                      <option selected>Permit</option>
+                      <option>Require</option>
+                      <option>Recommend</option>
+                      <option>Prohibit</option>
+                    </select>
+                  </label>
+
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Rule placement</span>
+                    <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface focus:border-light-primary dark:focus:border-dark-primary">
+                      <option selected>Project</option>
+                      <option>Organization</option>
+                      <option>User</option>
+                    </select>
+                  </label>
+                </div>
+
+                <!-- Compact Multi-Column CLI Target Chips -->
+                <div class="flex flex-col gap-gutter-sm">
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <div class="flex items-baseline gap-gutter-sm">
+                      <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Only for these CLIs</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Applies to every chosen CLI when empty</span>
+                    </div>
+                    <div class="flex items-center gap-gutter-sm">
+                      <span id="cli-selected-count" class="font-mono text-mono-sm text-light-primary dark:text-dark-primary" data-design-text-token="mono-sm">1 selected</span>
+                      <button id="cli-clear-btn" type="button" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface underline">
+                        <span data-design-text-token="label-sm">Clear all</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div id="cli-chip-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-gutter-sm">
+                    <button data-cli="Claude Code" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Claude Code</span>
+                    </button>
+                    <button data-cli="Codex CLI" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Codex CLI</span>
+                    </button>
+                    <button data-cli="Kiro CLI" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Kiro CLI</span>
+                    </button>
+                    <button data-cli="Copilot CLI" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Copilot CLI</span>
+                    </button>
+                    <button data-cli="Antigravity CLI" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary-container dark:bg-dark-secondary-container border border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Antigravity CLI</span>
+                      <span class="material-symbols-outlined text-body-md text-light-primary dark:text-dark-primary cli-check" aria-hidden="true">check_circle</span>
+                    </button>
+                    <button data-cli="Gemini CLI" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Gemini CLI</span>
+                    </button>
+                    <button data-cli="OpenCode" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">OpenCode</span>
+                    </button>
+                    <button data-cli="Kimi Code" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Kimi Code</span>
+                    </button>
+                    <button data-cli="Cursor CLI" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">Cursor CLI</span>
+                    </button>
+                    <button data-cli="DeepSeek Harness" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="font-label text-label-md">DeepSeek Harness</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Repository Filter & Save Rule -->
+                <div class="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-gutter-md items-end pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                  <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Only in these repositories</span>
+                    <input type="text" placeholder="github.com/owner/name" class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary">
+                  </label>
+                  <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+                    <span data-design-text-token="label-lg">Save draft rule</span>
+                  </button>
+                </div>
+              </div>
+            </details>
+
+            <!-- Sub-panel C: MCP configuration permission (Collapsible) -->
+            <details class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg">
+              <summary class="cursor-pointer font-title text-title-md text-light-on-surface dark:text-dark-on-surface flex items-center justify-between">
+                <span data-design-text-token="title-md">MCP configuration permission</span>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-sm">inherit</span>
+              </summary>
+              <div class="mt-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+                  Inherits organization-level Model Context Protocol server permissions unless overridden here.
+                </p>
+                <select class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-xs font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                  <option selected>Inherit</option>
+                  <option>Permit</option>
+                  <option>Prohibit</option>
+                </select>
+              </div>
+            </details>
+          </article>
+        </section>
+
+        <!-- Section 3: Check with Core and record the review -->
+        <section id="core-review" aria-labelledby="heading-core-review">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-xl">
+            <header class="border-b border-light-outline-variant dark:border-dark-outline-variant pb-gutter-lg">
+              <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Check with Core and record the review</span>
+              <h2 id="heading-core-review" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-gutter-xs" data-design-text-token="headline-md">Core policy preview &amp; review</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Core&#39;s preview writes nothing; recording the review saves it in this draft.</p>
+            </header>
+
+            <!-- Core Policy Preview Inputs -->
+            <div class="flex flex-col gap-gutter-md">
+              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Core policy preview</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Also check this item</span>
+                  <select class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                    <option selected>Selected items only</option>
+                    <option>All catalog frameworks</option>
+                    <option>Unpinned extensions</option>
+                  </select>
+                </label>
+
+                <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Repositories to compare</span>
+                  <div class="relative flex items-center">
+                    <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+                    <input type="text" placeholder="github.com/owner/repo" class="w-full rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant pl-section pr-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline">
+                  </div>
+                </label>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <button id="preview-core-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                  <span data-design-text-token="label-lg">Preview exact policy with Core</span>
+                </button>
+                <span id="core-preview-status" hidden class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container border border-success font-label text-label-md text-on-success-container">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+                  <span data-design-text-token="label-md">Core verified: 2 permitted rules, 0 conflicts</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Review the organization selection -->
+            <div class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Review the organization selection</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">This selection controls what the Enterprise User can choose in this browser. Core evaluates and applies changes.</p>
+              </div>
+
+              <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest">
+                <table class="w-full text-left border-collapse">
+                  <tbody class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm w-1/2">
+                        <span data-design-text-token="body-sm">Organization</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface dark:text-dark-on-surface font-title text-title-sm">
+                        <span data-design-text-token="title-sm">GoSam</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm">
+                        <span data-design-text-token="body-sm">CLI targets</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface dark:text-dark-on-surface font-title text-title-sm tabular-nums">
+                        <span data-design-text-token="title-sm">1</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm">
+                        <span data-design-text-token="body-sm">Exact Catalog items</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface dark:text-dark-on-surface font-title text-title-sm tabular-nums">
+                        <span data-design-text-token="title-sm">0</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-body-sm">
+                        <span data-design-text-token="body-sm">Supporting files shared with members</span>
+                      </td>
+                      <td class="px-gutter-lg py-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant font-mono text-mono-sm">
+                        <span data-design-text-token="mono-sm">None</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-md">
+                <button id="record-review-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">task_alt</span>
+                  <span id="record-review-label" data-design-text-token="label-lg">Record review of this draft</span>
+                </button>
+                <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-lg">Export selection</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Finding review notes -->
+            <div class="pt-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Finding review notes</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Local notes travel in a separate file.</p>
+              </div>
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">folder_open</span>
+                <span data-design-text-token="label-lg">Open Scan evidence</span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Section 4: Continue elsewhere and installed changes -->
+        <section id="continue-elsewhere" aria-labelledby="heading-continue-elsewhere">
+          <details open class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl">
+            <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 id="heading-continue-elsewhere" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-md">Continue elsewhere and installed changes</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Export setup to another surface, inspect installed changes, or load a workspace declaration.</p>
+              </div>
+            </summary>
+
+            <div class="mt-gutter-xl flex flex-col gap-gutter-xl">
+              <!-- Continue on another surface -->
+              <div class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Continue on another surface</h3>
+                  <p class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all" data-design-text-token="mono-sm">
+                    Connected local Core: /Users/samar/dev/aihq/.scratch/workbench-ux-ui-lab/host-runs/4775/project
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md">
+                  <div class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                    <span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">CLI targets</span>
+                    <span class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="mono-md">kiro</span>
+                  </div>
+                  <div class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                    <span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Scope</span>
+                    <span class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="mono-md">project</span>
+                  </div>
+                  <div class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                    <span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Exact Catalog Items</span>
+                    <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">None</span>
+                  </div>
+                  <div class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md">
+                    <span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Ordinary inputs</span>
+                    <span class="font-mono text-mono-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-md">None</span>
+                  </div>
+                </div>
+
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">
+                  Export the setup here and open it on the other surface. Private values never travel in the file.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-gutter-md">
+                  <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+                    <span data-design-text-token="label-lg">Export setup</span>
+                  </button>
+                  <label class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Open a saved setup</span>
+                    <input type="file" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  </label>
+                </div>
+              </div>
+
+              <!-- Installed changes and their removal -->
+              <details class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg">
+                <summary class="cursor-pointer font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                  <span data-design-text-token="title-md">Installed changes and their removal</span>
+                </summary>
+                <div class="mt-gutter-md flex flex-col gap-gutter-md">
+                  <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                    Reviews the project folder configured on this host. Core says what each authored change owns and what removing that change alone would restore or remove. Whether the policy permits a removal is decided where it is applied. This Workbench does not prepare or apply a change that runs a program; Core&#39;s record does not say whether an installed change also ran a program. Only its recorded file effects are listed.
+                  </p>
+                  <div>
+                    <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-lg hover:border-light-primary dark:hover:border-dark-primary transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-lg">Review installed changes and their removal</span>
+                    </button>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Workspace declaration -->
+              <details class="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg">
+                <summary class="cursor-pointer font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                  <span data-design-text-token="title-md">Workspace declaration</span>
+                </summary>
+                <div class="mt-gutter-md">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="label-md">Open workspace declaration</span>
+                    <input type="file" class="rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md py-gutter-sm font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  </label>
+                </div>
+              </details>
+            </div>
+          </details>
+        </section>
+
+        <!-- Footer Reset Action -->
+        <div class="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between">
+          <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-md text-light-error dark:text-dark-error hover:bg-light-error-container dark:hover:bg-dark-error-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">restart_alt</span>
+            <span data-design-text-token="label-md">Reset draft</span>
+          </button>
+        </div>
+
+      </main>
+
+      <!-- Sticky Right Guidance & Anchor Rail -->
+      <aside class="lg:sticky lg:top-section flex flex-col gap-gutter-lg">
+
+        <!-- NEXT Callout Card -->
+        <article data-component-id="card-interactive" data-component-type="card" data-component-variant="outlined" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-primary dark:border-dark-primary p-gutter-lg flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary" data-design-text-token="label-sm">Next</span>
+          <p class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface text-pretty" data-design-text-token="body-sm">
+            Ask Core&#39;s preview of the exact policy on Rules and review, then record a review — the draft has rules. If Core refuses a CLI target, untick it under Organization.
+          </p>
+        </article>
+
+        <!-- THIS PLACE Status Card -->
+        <div class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">This place</span>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="rail-review-dot" class="w-2.5 h-2.5 rounded-full bg-warning"></span>
+            <span id="rail-review-text" class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Not reviewed</span>
+          </div>
+        </div>
+
+        <!-- ON THIS PAGE Anchor Navigation -->
+        <nav aria-label="On this page" class="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">On this page</span>
+          <ul class="flex flex-col gap-gutter-xs">
+            <li>
+              <a href="#rules-summary" class="block px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="body-sm">The rules in this draft</span>
+              </a>
+            </li>
+            <li>
+              <a href="#draft-rules" class="block px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="body-sm">Rules for members</span>
+              </a>
+            </li>
+            <li>
+              <a href="#core-review" class="block px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="body-sm">Check with Core and record the review</span>
+              </a>
+            </li>
+            <li>
+              <a href="#continue-elsewhere" class="block px-gutter-sm py-gutter-xs rounded font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="body-sm">Continue elsewhere and installed changes</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+      </aside>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Theme toggle (Dark <-> Light)
+      var themeBtn = document.getElementById('theme-toggle-btn');
+      var themeLabel = document.getElementById('theme-toggle-label');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var isDark = document.documentElement.classList.toggle('dark');
+          if (themeLabel) {
+            themeLabel.textContent = isDark ? 'Switch to light' : 'Switch to dark';
+          }
+        });
+      }
+
+      // Interactive CLI Target Chips
+      var cliChips = document.querySelectorAll('.cli-chip');
+      var cliCount = document.getElementById('cli-selected-count');
+      var cliClear = document.getElementById('cli-clear-btn');
+
+      function updateCliCount() {
+        var active = 0;
+        cliChips.forEach(function (btn) {
+          if (btn.getAttribute('aria-pressed') === 'true') active++;
+        });
+        if (cliCount) {
+          cliCount.textContent = active === 0 ? 'All CLIs (0 selected)' : active + ' selected';
+        }
+      }
+
+      cliChips.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isPressed = btn.getAttribute('aria-pressed') === 'true';
+          var next = !isPressed;
+          btn.setAttribute('aria-pressed', String(next));
+          if (next) {
+            btn.className = 'cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary-container dark:bg-dark-secondary-container border border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-surface transition-colors duration-state-change ease-state-change';
+            if (!btn.querySelector('.cli-check')) {
+              var icon = document.createElement('span');
+              icon.className = 'material-symbols-outlined text-body-md text-light-primary dark:text-dark-primary cli-check';
+              icon.setAttribute('aria-hidden', 'true');
+              icon.textContent = 'check_circle';
+              btn.appendChild(icon);
+            }
+          } else {
+            btn.className = 'cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change';
+            var existingIcon = btn.querySelector('.cli-check');
+            if (existingIcon) existingIcon.remove();
+          }
+          updateCliCount();
+        });
+      });
+
+      if (cliClear) {
+        cliClear.addEventListener('click', function () {
+          cliChips.forEach(function (btn) {
+            btn.setAttribute('aria-pressed', 'false');
+            btn.className = 'cli-chip inline-flex items-center justify-between gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-outline dark:hover:border-dark-outline transition-colors duration-state-change ease-state-change';
+            var existingIcon = btn.querySelector('.cli-check');
+            if (existingIcon) existingIcon.remove();
+          });
+          updateCliCount();
+        });
+      }
+
+      // Core preview status toggle
+      var previewBtn = document.getElementById('preview-core-btn');
+      var previewStatus = document.getElementById('core-preview-status');
+      if (previewBtn && previewStatus) {
+        previewBtn.addEventListener('click', function () {
+          previewStatus.hidden = false;
+        });
+      }
+
+      // Record review status toggle
+      var recordBtn = document.getElementById('record-review-btn');
+      var recordLabel = document.getElementById('record-review-label');
+      var headerPill = document.getElementById('header-review-pill');
+      var headerText = document.getElementById('header-review-text');
+      var railDot = document.getElementById('rail-review-dot');
+      var railText = document.getElementById('rail-review-text');
+
+      if (recordBtn) {
+        recordBtn.addEventListener('click', function () {
+          if (recordLabel) recordLabel.textContent = 'Review recorded';
+          if (headerPill) {
+            headerPill.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container border border-success font-label text-label-md text-on-success-container';
+          }
+          if (headerText) headerText.textContent = 'Review: Recorded';
+          if (railDot) railDot.className = 'w-2.5 h-2.5 rounded-full bg-success';
+          if (railText) railText.textContent = 'Reviewed';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

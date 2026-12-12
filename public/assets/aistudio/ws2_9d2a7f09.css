@@ -1,0 +1,310 @@
+/* WS2 — one starting Workbench for every role. Loaded after approved.css, ws1.css and ws1-map.css.
+   Shell only: top bar, context line, grouped place bar, home cards, work grid with a right rail, folds, Version pins glance,
+   and a dark palette designed for dark. The light theme keeps its own tokens; WS2's new parts read light values there. */
+
+/* ---------- palette ---------- */
+/* Dark: blue-black surfaces in three steps, control borders at 3:1 or more against their fields, colour by meaning. */
+html:not([data-workbench-theme="light"]) #intake-view {
+  --paper:#0c0e13; --surface:#141821; --printed:#1a1f2b; --ink:#eef0f6; --muted:#a4abbb;
+  --line:#343c4d; --soft:#252b38;
+  --blue:#b2a6ff; --tint:#241f3d; --onblue:#120f22;
+  --ix-icon-quiet:#949bad; --ix-catalog:#b7a6f0; --ix-byo:#7fb8e6; --ix-scan:#e2b46a;
+  --approved-masthead:#0f121a; --approved-hero-edge:#0b0d12; --approved-hero-ground:#0f121a; --approved-hero-light:#1a1f2c;
+  --approved-control:#161b26; --approved-control-hover:#202737; --approved-control-outline:#5f6a80; --approved-control-hover-outline:#8a94ab;
+  --approved-heading-secondary:#d0d5e0; --approved-fine-rule:#222836; --approved-strong-rule:#2a3141;
+  --approved-active-step:#1d1934; --approved-active-rule:#7a6ce0;
+  --approved-accent-focus:#b9adff; --approved-accent-selected:#a99bff; --approved-accent-check:#a99bff; --approved-accent-hover:#c4baff;
+  --approved-field-background:#121620; --approved-copy-soft:#b7bdcb; --approved-copy-bright:#e9ecf3;
+  --approved-local-indicator:#55d1b4; --approved-warn-icon:#f2b35b; --approved-stop-icon:#ff9d9d;
+  --color-warning:#f2b35b; --color-warning-bg:#2b2215; --color-info-bg:#18203a;
+  --ws2-accent:#a99bff; --ws2-accent-strong:#bcb1ff; --ws2-accent-soft:rgb(169 155 255 / .10); --ws2-accent-line:rgb(169 155 255 / .38);
+  --ws2-ok:#55d1b4; --ws2-attn:#f2b35b; --ws2-attn-soft:rgb(242 179 91 / .10); --ws2-ask:#7cb6ff; --ws2-stop:#ff8f8f;
+  --ws2-card:#131722; --ws2-raise:#1a2030; --ws2-line:#2a3142; --ws2-chrome:#0f121a; --ws2-on-accent:#120f22;
+}
+html[data-workbench-theme="light"] #intake-view {
+  --ws2-accent:#5d4d86; --ws2-accent-strong:#4a3b70; --ws2-accent-soft:#f1edf7; --ws2-accent-line:#cfc6de;
+  --ws2-ok:#2d7a62; --ws2-attn:#8c4b11; --ws2-attn-soft:#fff4e3; --ws2-ask:#3e6390; --ws2-stop:#963830;
+  --ws2-card:var(--surface); --ws2-raise:var(--printed); --ws2-line:var(--soft); --ws2-chrome:var(--ix-chrome); --ws2-on-accent:#fff;
+}
+html:not([data-workbench-theme="light"]) #intake-view .ix-primary {background:var(--ws2-accent);border-color:var(--ws2-accent);color:var(--ws2-on-accent)}
+html:not([data-workbench-theme="light"]) #intake-view .ix-primary:hover {background:var(--ws2-accent-strong);border-color:var(--ws2-accent-strong)}
+html:not([data-workbench-theme="light"]) #intake-view :is(.ix-summary,.ix-check) {border-color:var(--line)}
+html:not([data-workbench-theme="light"]) #intake-view :where(#ix-pane a:not([class])) {color:var(--ws2-accent-strong)}
+
+/* ---------- page width ---------- */
+#intake-view .ix-width {max-inline-size:1480px;margin-inline:auto}
+#intake-view[data-report-view] main.ix-width {max-inline-size:none}
+
+/* ---------- state dots (shared by place bar, chips, cards, rail facts) ---------- */
+.ws2-dot {display:inline-block;flex:none;inline-size:8px;block-size:8px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;opacity:.75}
+[data-tone="saved"] .ws2-dot {background:var(--ws2-ok);border-color:var(--ws2-ok);opacity:1}
+:is([data-tone="attention"],[data-tone="needs"]) .ws2-dot {background:var(--ws2-attn);border-color:var(--ws2-attn);opacity:1}
+[data-tone="wait"] .ws2-dot {border-color:var(--ws2-attn);opacity:1}
+[data-tone="ask"] .ws2-dot {border-color:var(--ws2-ask);opacity:1}
+[data-tone="unavailable"] .ws2-dot {border-style:dashed}
+/* r2 (U1): no state to report (an offer such as Reuse, a utility, or a missing line): a short muted dash, never a ring
+   or a fill, so it cannot be read as saved, empty or waiting. */
+[data-tone="neutral"] .ws2-dot {block-size:2px;border:0;border-radius:1px;background:var(--muted);opacity:.6}
+
+/* The visible shape has no text. Controls keep their names and reference the field state separately. */
+#ix-pane [data-ws2-required]::before {
+  content:"";display:inline-block;box-sizing:border-box;inline-size:.64em;margin-inline-end:.45em;
+}
+#ix-pane [data-ws2-required="incomplete"]::before {
+  block-size:.46em;background:var(--ws2-attn);border:1px solid var(--ws2-attn);margin-inline:.09em .54em;
+  inline-size:.46em;border-radius:50%;vertical-align:.14em;
+}
+#ix-pane [data-ws2-required="complete"]::before {
+  block-size:.37em;border:solid var(--ws2-ok);border-width:0 0 2px 2px;
+  transform:rotate(-45deg);vertical-align:.24em;
+}
+@media (forced-colors: active) {
+  #ix-pane [data-ws2-required="incomplete"]::before {background:CanvasText;border-color:CanvasText;forced-color-adjust:none}
+}
+
+/* ---------- top bar: brand · role · utilities ---------- */
+html #intake-view .ws2-top-inner {min-height:58px;flex-wrap:wrap;gap:8px 22px}
+.ws2-top .ix-brand {flex:none}
+html #intake-view .ws2-roles {display:flex;align-items:center;gap:2px;padding:3px;margin-right:auto;border:1px solid var(--ws2-line);border-radius:10px;background:var(--ws2-raise)}
+html #intake-view .ws2-roles .ix-role {min-height:32px;padding:5px 13px;border-radius:7px;font-size:13px;font-weight:510;color:var(--muted);text-decoration:none}
+html #intake-view .ws2-roles .ix-role:hover {color:var(--ink);background:var(--ws2-card)}
+html #intake-view .ws2-roles .ix-role[aria-current] {color:var(--ink);background:var(--ws2-card);box-shadow:inset 0 0 0 1px var(--ws2-accent-line),0 1px 2px rgb(0 0 0 / .18)}
+html #intake-view .ws2-roles .ix-role::after, html #intake-view .ws2-roles .ix-role[aria-current]::after {display:none}
+html #intake-view .ws2-tools {gap:6px 18px;flex-wrap:wrap;justify-content:flex-end}
+html #intake-view .ws2-tools .ix-profiles .ix-icon {color:var(--ix-catalog)}
+
+/* ---------- context line: workspace facts and the role's state ---------- */
+.ws2-context {border-bottom:1px solid var(--approved-fine-rule);background:var(--ws2-chrome)}
+.ws2-context-inner {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px;padding-block:6px}
+html #intake-view .ws2-seat {display:flex;flex-wrap:wrap;gap:2px 18px;border:0;padding:0;min-width:0;background:transparent}
+html #intake-view .ws2-seat .w3-seat-list {gap:2px 18px}
+html #intake-view .ws2-seat .ws1-seat-2 {margin:0}
+html #intake-view .ws2-seat [data-field="Role"], html #intake-view .ws2-seat [data-field="Tools"], html #intake-view .ws2-seat [data-field="Scope"] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* r2 (U4): Catalog data is never removed from the page. Users (no Version pins place) see it at every width, which
+   overrides WS1's narrow display:none. For Admin below 1100 px it is visually hidden but still read aloud, and stays on
+   Version pins. Tools is visually hidden at every width, so the narrow display:none must not remove it from assistive
+   technology either. */
+html #intake-view .ws2-seat :is([data-field="Catalog data"],[data-field="Tools"]) {display:flex}
+@media (max-width:1100px) {html #intake-view[data-ws2-role="admin"] .ws2-seat [data-field="Catalog data"] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.ws2-state {display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.ws2-chip {display:inline-flex;align-items:center;gap:7px;max-inline-size:100%;padding:3px 11px;border:1px solid var(--ws2-line);border-radius:999px;background:var(--ws2-raise);font-size:12px;line-height:1.4}
+.ws2-chip-label {color:var(--muted)}
+.ws2-chip-text {color:var(--ink);font-weight:550;overflow-wrap:anywhere}
+.ws2-chip[data-tone="wait"] {border-color:color-mix(in srgb,var(--ws2-attn) 45%,var(--ws2-line))}
+
+/* ---------- place bar (replaces the left list of places) ---------- */
+.ws2-navbar {position:sticky;top:0;z-index:6;border-bottom:1px solid var(--approved-fine-rule);background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:saturate(1.2) blur(10px)}
+.ws2-navbar-inner {display:flex;align-items:center;min-height:48px}
+.ws2-nav-groups, .ws2-nav-items {list-style:none;margin:0;padding:0}
+.ws2-nav-groups {display:flex;flex-wrap:wrap;align-items:center;row-gap:4px}
+.ws2-nav-group {display:flex;align-items:center;gap:6px}
+.ws2-nav-group + .ws2-nav-group {margin-left:12px;padding-left:12px;border-left:1px solid var(--ws2-line)}
+.ws2-nav-label {font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-right:2px}
+.ws2-nav-items {display:flex;flex-wrap:wrap;gap:2px}
+html #intake-view .ws2-nav .ws2-nav-link {display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:var(--approved-copy-soft);text-decoration:none;white-space:nowrap}
+html #intake-view .ws2-nav .ws2-nav-link .w3-ledger-label {font:510 13px/1.2 var(--sans)}
+html #intake-view .ws2-nav .ws2-nav-link:hover {background:var(--ws2-raise);color:var(--ink)}
+html #intake-view .ws2-nav .ws2-nav-link[aria-current] {background:var(--ws2-accent-soft);color:var(--ink);box-shadow:inset 0 -2px 0 var(--ws2-accent)}
+html #intake-view .ws2-nav .ws2-nav-link[aria-current] .w3-ledger-label {font-weight:620}
+/* r2: labels are hidden by measurement (start.js fitNav), not by a breakpoint, so the bar stays one row at any width. */
+.ws2-nav.ws2-compact:not(.ws2-nav-stacked) .ws2-nav-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html #intake-view .ws2-nav.ws2-tight:not(.ws2-nav-stacked) .ws2-nav-link {padding-inline:7px;gap:6px}
+.ws2-nav.ws2-tight:not(.ws2-nav-stacked) .ws2-nav-group + .ws2-nav-group {margin-left:7px;padding-left:7px}
+/* Narrow: the bar becomes the "Places" disclosure (WS1's narrow pattern and ids), with the groups stacked and labelled. */
+@media (max-width:700px) {
+  .ws2-navbar {position:static;backdrop-filter:none;background:var(--paper);border-bottom:0}
+  .ws2-navbar-inner {display:block;padding-block:10px 0;min-height:0}
+  html #intake-view .ws2-nav-narrow {border-color:var(--ws2-line);border-radius:10px;background:var(--ws2-card)}
+  html #intake-view .ws2-nav-narrow > summary {min-height:44px;padding-block:12px;line-height:20px}
+  .ws2-nav-stacked .ws2-nav-groups {display:grid;gap:10px;padding:6px 4px 4px}
+  .ws2-nav-stacked .ws2-nav-group {display:grid;gap:2px}
+  .ws2-nav-stacked .ws2-nav-group + .ws2-nav-group {margin:0;padding:8px 0 0;border-left:0;border-top:1px solid var(--ws2-line)}
+  .ws2-nav-stacked .ws2-nav-label {padding:2px 10px 4px}
+  .ws2-nav-stacked .ws2-nav-items {display:grid;gap:2px}
+  html #intake-view .ws2-nav-stacked .ws2-nav-link {display:flex;min-height:44px;white-space:normal}
+  html #intake-view .ws2-top-inner {min-height:52px;padding-block:6px}
+  html #intake-view .ws2-roles {order:3;flex-basis:100%;margin:0 0 4px}
+  html #intake-view .ws2-roles .ix-role {flex:1;justify-content:center;text-align:center;padding:5px 6px;font-size:12px;line-height:1.15;text-wrap:balance;min-height:40px}
+  html #intake-view .ws2-tools {margin-left:auto;gap:4px}
+  .ws2-context-inner {padding-block:6px;gap:6px 12px}
+}
+
+/* ---------- home: hero with the main action, then cards framed by what they accomplish ---------- */
+#intake-view:not([data-home]) .ws2-hero {display:none}
+html #intake-view[data-home] .ws2-hero .ix-hero-inner {min-height:0;grid-template-columns:minmax(0,min(56%,46rem)) minmax(0,1fr)}
+html #intake-view[data-home] .ws2-hero .ix-hero-copy {padding:30px 0 32px}
+html #intake-view .ws2-hero h1 {font-size:clamp(2.125rem,1.4rem + 2.2vw,3.25rem);line-height:1.05;margin-bottom:10px}
+.ws2-kicker {font:620 11px/1.3 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ws2-accent);margin-bottom:10px}
+.ws2-home-action {display:grid;justify-items:start;gap:8px;margin-top:20px}
+.ws2-home-action:empty {display:none}
+html #intake-view .ws2-main-action {min-height:42px;padding:9px 16px;border-radius:8px;font-size:14px;gap:10px}
+.ws2-main-reason {max-inline-size:60ch;color:var(--approved-copy-soft);font-size:13.5px;line-height:1.5}
+.ws2-main-condition {padding:8px 12px;border-left:3px solid var(--ws2-attn);background:var(--ws2-attn-soft);border-radius:0 8px 8px 0;color:var(--ink)}
+.ws2-home-action + .ix-quick {margin-top:14px}
+.ws2-home {padding-block:28px 0}
+.ws2-home-title {font:620 11.5px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.ws2-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.ws2-card {display:flex;flex-direction:column;min-width:0;padding:16px 16px 10px;border:1px solid var(--ws2-line);border-radius:12px;background:var(--ws2-card)}
+.ws2-card[data-kind="utilities"] {background:transparent;border-style:dashed}
+#intake-view .ws2-card-title {font:620 15px/1.3 var(--sans);letter-spacing:-.01em;color:var(--ink)}
+.ws2-card-purpose {margin:4px 0 10px;color:var(--muted);font-size:13px;line-height:1.45}
+.ws2-card-list {list-style:none;margin:0 -8px;padding:0;display:grid;gap:2px}
+html #intake-view .ws2-card-link {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 10px;padding:8px;border-radius:8px;color:var(--ink);text-decoration:none}
+html #intake-view .ws2-card-link:hover {background:var(--ws2-raise)}
+html #intake-view .ws2-card-link[data-next] {background:var(--ws2-accent-soft);box-shadow:inset 2px 0 0 var(--ws2-accent)}
+.ws2-card-place {display:flex;align-items:center;gap:8px;min-width:0;font-size:14px;font-weight:560;overflow-wrap:anywhere}
+.ws2-card-state {grid-column:1/-1;padding-left:16px;color:var(--muted);font-size:12.5px;line-height:1.4;overflow-wrap:anywhere}
+.ws2-card-next {grid-row:1;grid-column:2;padding:1px 8px;border-radius:999px;background:var(--ws2-accent);color:var(--ws2-on-accent);font:650 10.5px/1.5 var(--sans);letter-spacing:.04em;text-transform:uppercase}
+#intake-view[data-home] .ix-work-head {padding-top:12px;border-top:1px solid var(--approved-fine-rule)}
+@media (max-width:700px) {
+  html #intake-view[data-home] .ws2-hero .ix-hero-inner {grid-template-columns:1fr}
+  html #intake-view[data-home] .ws2-hero .ix-hero-copy {padding:20px 0 6px}
+  html #intake-view[data-home] .ws2-hero .ix-diagram {height:72px}
+  .ws2-home {padding-block:20px 0}
+}
+
+/* ---------- work places: content and a right rail (Next, two facts, On this page) ---------- */
+#intake-view .ws2-layout {display:block;padding-block:26px 56px}
+#intake-view:not([data-report-view]) .ws2-work {display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,288px);grid-template-rows:auto auto 1fr;grid-template-areas:"head rail" "pane rail" "foot rail";column-gap:clamp(28px,3.5vw,56px);align-items:start}
+.ws2-work > .ix-work-head {grid-area:head;min-width:0}
+.ws2-work > .ws2-rail {grid-area:rail}
+.ws2-work > #ix-pane {grid-area:pane}
+.ws2-work > #ix-footer {grid-area:foot}
+#intake-view[data-rail="off"]:not([data-report-view]) .ws2-work {grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "pane" "foot"}
+.ws2-rail {position:sticky;top:64px;align-self:start;display:grid;gap:14px;max-block-size:calc(100dvh - 80px);overflow:auto;min-width:0}
+.ws2-crumb {font:620 11px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ws2-accent);margin-bottom:6px}
+.ws2-crumb:empty {display:none}
+#intake-view[data-report-view] .ws2-crumb {display:none}
+/* The highlighted Next: WS1's sentence, moved into the rail. */
+html #intake-view #ws1-next-top {margin:0;padding:14px 16px 15px;border:1px solid var(--ws2-accent-line);border-left:3px solid var(--ws2-accent);border-radius:10px;background:var(--ws2-accent-soft);font-size:13.5px;line-height:1.5;color:var(--ink)}
+html #intake-view #ws1-next-top > b {display:block;margin-bottom:6px;font:650 11px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ws2-accent)}
+html #intake-view #ws1-next-top .ws1-next-link {display:flex;width:fit-content;max-inline-size:100%;margin-top:10px;padding:6px 12px;border-radius:7px;background:var(--ws2-accent);color:var(--ws2-on-accent);font-weight:600;text-decoration:none;white-space:normal}
+html #intake-view #ws1-next-top .ws1-next-link:hover {background:var(--ws2-accent-strong)}
+html #intake-view #ws1-next-top[data-kind="condition"] {border-color:color-mix(in srgb,var(--ws2-attn) 45%,transparent);border-left-color:var(--ws2-attn);background:var(--ws2-attn-soft)}
+html #intake-view #ws1-next-top[data-kind="condition"] > b {color:var(--ws2-attn)}
+.ws2-facts:empty {display:none}
+.ws2-fact-list {display:grid;gap:8px;margin:0;padding:12px 14px;border:1px solid var(--ws2-line);border-radius:10px;background:var(--ws2-card)}
+.ws2-fact {display:grid;gap:2px}
+.ws2-fact dt {font:600 10.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.ws2-fact dd {display:flex;align-items:baseline;gap:7px;margin:0;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.ws2-fact dd .ws2-dot {transform:translateY(-1px)}
+html #intake-view .ws2-rail .w3-index {margin:0}
+html #intake-view .ws2-rail .w3-index:not(:empty)::before {content:"On this page";display:block;margin:0 0 6px;font:600 10.5px/1.3 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+html #intake-view .ws2-rail .w3-index-list {flex-direction:column;flex-wrap:nowrap;gap:0}
+html #intake-view .ws2-rail .w3-index-button {justify-content:flex-start;min-height:32px;padding:5px 10px;border:0;border-left:2px solid var(--ws2-line);border-radius:0;background:transparent;color:var(--approved-copy-soft);font-weight:500;font-size:13px;text-align:left}
+html #intake-view .ws2-rail .w3-index-button:hover {border-left-color:var(--ws2-accent);color:var(--ink);background:transparent}
+@media (max-width:980px) {
+  #intake-view:not([data-report-view]) .ws2-work {grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"head" "rail" "pane" "foot"}
+  .ws2-rail {position:static;max-block-size:none;overflow:visible;margin-bottom:22px}
+  html #intake-view .ws2-rail .w3-index-list {flex-direction:row;flex-wrap:wrap;gap:4px}
+  html #intake-view .ws2-rail .w3-index-button {border:1px solid var(--ws2-line);border-radius:7px}
+  .ws2-fact-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+}
+@media (max-width:700px) {.ws2-rail {margin-bottom:16px} .ws2-layout {padding-block:16px 36px}}
+/* Headings and regions clear the sticky place bar when scrolled to. */
+@media (min-width:701px) {html #intake-view :is(#ix-step-title,.w3-region,.w3-region-label) {scroll-margin-top:64px}}
+
+/* ---------- regions and folds ---------- */
+html #intake-view #ix-pane > :is(.w3-region,.w3-pair) + :is(.w3-region,.w3-pair) {margin-top:32px}
+.ws2-fold {border:1px solid var(--ws2-line);border-radius:10px;background:var(--ws2-card)}
+html #intake-view #ix-pane .ws2-fold > summary {list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;cursor:pointer;color:var(--ink)}
+.ws2-fold > summary::-webkit-details-marker {display:none}
+.ws2-fold > summary::before {content:"";flex:none;inline-size:7px;block-size:7px;margin-right:2px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg)}
+.ws2-fold[open] > summary::before {transform:rotate(45deg) translate(-2px,-1px)}
+@media (prefers-reduced-motion:no-preference) {.ws2-fold > summary::before {transition:transform .15s ease}}
+.ws2-fold > summary:hover {background:var(--ws2-raise);border-radius:10px}
+.ws2-fold[open] > summary {border-bottom:1px solid var(--ws2-line);border-radius:10px 10px 0 0}
+html #intake-view .ws2-fold > summary .w3-region-label {margin:0;padding:0;border:0;font:600 13.5px/1.35 var(--sans);letter-spacing:-.005em;text-transform:none;color:var(--ink)}
+html #intake-view .ws2-fold > .w3-region-note {margin:12px 14px 0}
+html #intake-view .ws2-fold > .w3-region-body {padding:14px}
+
+/* ---------- Version pins at a glance ---------- */
+.ws2-glance {display:grid;gap:10px}
+.ws2-glance:empty {display:none}
+.ws2-verdict {display:flex;align-items:baseline;gap:8px;font-weight:560;color:var(--ink)}
+.ws2-verdict .ws2-dot {transform:translateY(-1px)}
+.ws2-version-table {inline-size:100%;max-inline-size:640px;border-collapse:collapse;font-size:13.5px}
+.ws2-version-table caption {caption-side:top;text-align:start;padding-bottom:6px;color:var(--muted);font-size:12.5px}
+.ws2-version-table :is(th,td) {padding:8px 10px;text-align:start;vertical-align:top;border-bottom:1px solid var(--ws2-line);overflow-wrap:anywhere}
+.ws2-version-table thead th {font-weight:550;font-size:12px;color:var(--muted)}
+.ws2-version-table tbody th {font-weight:600;color:var(--ink)}
+.ws2-version-table td {font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+.ws2-version-table td[data-tone="empty"] {font-family:var(--sans);color:var(--muted)}
+.ws2-version-table td[data-tone="wait"] {color:var(--ws2-attn)}
+.ws2-glance-facts {color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ws2-commit {font-family:var(--mono);font-size:12.5px}
+@media (max-width:420px) {.ws2-version-table :is(th,td) {padding:7px 6px}}
+
+/* ---------- Catalog: source groups ---------- */
+html #intake-view .w3-region[data-region="menu"] .ws2-source-group + .ws2-source-group {margin-top:18px}
+
+/* ---------- r2: focus ---------- */
+/* U3: the place and home titles take focus by script after every place change (tabindex=-1). That focus moves the
+   reading position; it is not a field. No outline there: the browser's ring drew a heavy box in light and was almost
+   invisible in dark. Keyboard focus on every control keeps approved.css's 2px ring. */
+html #intake-view :is(#ix-title,#ix-step-title)[tabindex="-1"]:focus {outline:none}
+/* U3, dark: other script-focused targets (a panel's status line after Prepare, a fit-check answer, a region label
+   reached from "On this page") get the same ring as controls rather than the browser's dim default. */
+html:not([data-workbench-theme="light"]) #intake-view [tabindex="-1"]:not(#ix-title,#ix-step-title):focus-visible {outline:2px solid var(--approved-accent-focus);outline-offset:3px}
+
+/* ---------- r2: narrow screens ---------- */
+@media (max-width:700px) {
+  /* A value such as "project" needs its label: the context line's labels show again (WS1 hid them at this width). */
+  html #intake-view .ws2-seat .w3-seat-list dt {position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:nowrap;font-size:11px}
+  /* The rail's "This place" repeats the Places summary just above it; drop it there. Drop the box if nothing is left. */
+  .ws2-fact[data-fact="place"] {display:none}
+  .ws2-fact-list:not(:has(.ws2-fact:not([data-fact="place"]))) {display:none}
+  /* Profiles, Diagnostics and Reports keep a short visible label under their icon (approved.css set their text to 0). */
+  html #intake-view .ws2-tools {gap:2px}
+  html #intake-view .ws2-tools .ix-top-action {flex-direction:column;gap:2px;min-width:44px;min-height:44px;padding:3px 4px;font-size:11px;line-height:1.1}
+}
+/* Room for the labelled utilities on one row with the brand: the word "Workbench" is hidden on the smallest screens
+   (the link's accessible name and the page title keep it). */
+@media (max-width:420px) {html #intake-view .ws2-top .ix-brand > :is(.ix-brand-divider, span:last-child) {display:none}}
+
+/* ---------- Version pins and Organization draft status ---------- */
+.ws2-vh {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ws2-verdict > span:last-child, .ws2-review-need > span:last-child {min-width:0;overflow-wrap:anywhere}
+/* A state that needs action reads as a notice box, never only as colour: the words say Mismatch or Needed. */
+.ws2-verdict[data-tone="attention"] {padding:9px 12px;border:1px solid color-mix(in srgb,var(--ws2-attn) 45%,transparent);border-left:3px solid var(--ws2-attn);border-radius:0 8px 8px 0;background:var(--ws2-attn-soft)}
+.ws2-verdict[data-tone="unavailable"] {padding:9px 12px;border:1px dashed var(--ws2-line);border-radius:8px}
+.ws2-review-need {display:flex;align-items:baseline;gap:8px;margin:0;font-size:13.5px;line-height:1.5;color:var(--ink)}
+.ws2-review-need .ws2-dot {transform:translateY(-1px)}
+.ws2-version-table td[data-tone="attention"] {color:var(--ink);font-weight:600}
+.ws2-differs {font-family:var(--sans);font-size:12px;font-weight:600;color:var(--ws2-attn)}
+/* The original's "Saved reference · unavailable" section, moved under the table: a notice, not a buried section. */
+html #intake-view #ix-pane .ws2-notice {margin:12px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--ws2-attn) 45%,transparent);border-left:3px solid var(--ws2-attn);border-radius:0 8px 8px 0;background:var(--ws2-attn-soft)}
+html #intake-view #ix-pane .ws2-notice > h3 {margin:0 0 4px;font-size:14px}
+html #intake-view #ix-pane .ws2-notice .ix-hint {margin:0;color:var(--ink)}
+.ws2-pin-row {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px}
+.ws2-org-status {display:grid;gap:4px}
+
+/* ---------- Contextual help ---------- */
+.ws2-info {display:inline-flex;flex:none;vertical-align:middle}
+#intake-view .ws2-info-button {
+  display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;margin:0;
+  border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;
+}
+#intake-view .ws2-info-button::before {
+  content:"i";display:grid;place-items:center;inline-size:16px;block-size:16px;box-sizing:border-box;
+  border:1px solid currentColor;border-radius:50%;font:650 11px/1 var(--sans);
+}
+#intake-view .ws2-info-button:is(:hover,[aria-expanded="true"]) {color:var(--ink);background:var(--ws2-raise)}
+.ws2-info-popover {
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;inline-size:max-content;
+  max-inline-size:min(17rem,calc(var(--ws2-info-width,100vw) - 16px));overflow:auto;overflow-wrap:anywhere;
+  padding:8px 10px;border:1px solid var(--ws2-line);border-radius:8px;
+  background:var(--ws2-card);color:var(--ink);box-shadow:0 4px 14px rgb(0 0 0 / .18);font:400 13px/1.45 var(--sans);
+}
+.ws2-info-field {display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:4px 6px}
+.ws2-info-field > .ix-field {
+  grid-area:1 / 1 / span 2 / -1;grid-template-columns:subgrid;grid-template-rows:subgrid;
+}
+.ws2-info-field > .ix-field > span {align-self:center}
+.ws2-info-field > .ix-field > :last-child {grid-column:1 / -1}
+.ws2-info-field > .ws2-info {grid-area:1 / 2;justify-self:start}
+.ws2-info-heading {display:flex;align-items:center;gap:6px}
+#ix-pane .ws2-info-heading > h3 {margin:0}
+@media (pointer:coarse) {
+  #intake-view .ws2-info-button {inline-size:36px;block-size:36px}
+}

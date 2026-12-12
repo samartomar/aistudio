@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>AIHQ Workbench</title>
+<link rel="stylesheet" href="/styles/tokens.css">
+<link rel="stylesheet" href="/styles/approved.css">
+<link rel="stylesheet" href="/styles/ws1.css">
+<link rel="stylesheet" href="/styles/ws1-map.css">
+<link rel="stylesheet" href="/styles/ws2.css">
+<link rel="stylesheet" href="/styles/ws2-visual-fixes.css">
+<script type="module" src="/approved/start.js"></script>
+</head>
+<body>
+<div id="intake-view">
+<button type="button" id="w3-skip" class="w3-skip">Skip to this place</button>
+<!-- WS2: one top bar (brand, role, utilities), one context line (workspace and state), one grouped place bar. -->
+<header class="ix-global ws2-top"><div class="ix-width ix-global-inner ws2-top-inner">
+      <a class="ix-brand" href="/" aria-label="AIHQ Workbench"><span class="ix-logo" aria-hidden="true"><i></i><i></i><i></i></span><b>AIHQ</b> <span class="ix-brand-divider"></span><span>Workbench</span></a>
+      <nav class="ix-role-nav ws2-roles" id="ix-role-nav" aria-label="Choose your role"></nav>
+      <div class="ix-top-tools ws2-tools"><a class="ix-top-action ix-profiles" id="ix-profiles" href="#workbench/admin/profiles" title="Profiles"><span>Profiles</span></a><a id="ix-diagnostics" class="ix-top-action" href="#workbench/admin/diagnostics">Diagnostics</a><a id="ix-reports" class="ix-top-action" href="#workbench/admin/reports">Reports</a><button type="button" class="ix-light" id="ix-light">Switch theme</button></div>
+    </div></header>
+    <div class="ws2-context"><div class="ix-width ws2-context-inner">
+      <div class="w3-seat ws2-seat" id="w3-seat" role="group" aria-label="Role and workspace"></div>
+      <p id="ws2-state" class="ws2-state" hidden></p>
+    </div></div>
+    <div class="ws2-navbar"><div class="ix-width ws2-navbar-inner">
+      <nav id="w3-ledger" class="ws2-nav" aria-label="Places"></nav>
+      <details id="w3-ledger-narrow" class="w3-ledger-narrow ws2-nav-narrow"><summary id="w3-ledger-summary"></summary><nav id="w3-ledger-list" class="ws2-nav ws2-nav-stacked" aria-label="Places"></nav><div id="w3-index-narrow" class="w3-index-narrow"></div></details>
+    </div></div>
+    <div class="ix-hero ws2-hero"><canvas id="ix-ambient" aria-hidden="true"></canvas><div class="ix-width ix-hero-inner">
+      <div class="ix-hero-copy"><p id="ws2-kicker" class="ws2-kicker"></p><h1 id="ix-title" tabindex="-1">Organization policy</h1><p id="ix-description"></p><p id="w3-record-line" class="w3-record-line"></p>
+        <div id="ws2-home-action" class="ws2-home-action"></div><a id="ix-shortcut" class="ix-quick" hidden></a></div>
+      <div class="ix-diagram"><canvas id="ix-canvas" aria-hidden="true"></canvas><canvas id="ix-book" aria-hidden="true" hidden></canvas><button type="button" id="ix-motion" aria-label="Pause background motion"></button></div>
+    </div></div>
+    <section id="ws2-home" class="ix-width ws2-home" aria-labelledby="ws2-home-title" hidden><h2 id="ws2-home-title" class="ws2-home-title">What you can do here</h2><div id="ws2-cards" class="ws2-cards"></div></section>
+    <main class="ix-width ix-layout ws2-layout">
+      <section class="ix-work ws2-work" aria-labelledby="ix-step-title"><div class="ix-work-head"><a class="ix-back" id="ix-return-setup" hidden></a><p id="ws2-crumb" class="ws2-crumb"></p><h2 id="ix-step-title" tabindex="-1"></h2><p id="ix-step-description" class="ix-step-description"></p></div>
+        <aside id="ws2-rail" class="ws2-rail" aria-label="Next and this page"><p id="ws1-next-top" class="ws1-next-line" hidden></p><div id="ws2-facts" class="ws2-facts"></div><div id="w3-index" class="w3-index"></div></aside>
+        <div id="ix-pane"></div><div id="ix-footer" class="ix-footer"></div></section>
+    </main><p id="ix-status" class="ix-toast" role="status"></p><p id="ws1-announce" class="ws1-announce" role="status" aria-live="polite"></p>
+</div>
+</body>
+</html>
