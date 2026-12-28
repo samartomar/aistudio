@@ -237,34 +237,29 @@ export const InfoHint: React.FC<{
   );
 };
 
-/** Calm, consistent page header (replaces all-caps tracking-wider kickers) */
+/** Compact, consistent inline page header (keeps working surfaces immediately above the fold) */
 export const PageHeader: React.FC<{
-  section: string;
-  roleLabel: string;
+  section?: string;
+  roleLabel?: string;
   icon: string;
   title: string;
   subtitle?: string;
   hint?: string;
+  status?: React.ReactNode;
   actions?: React.ReactNode;
-}> = ({ section, roleLabel, icon, title, subtitle, hint, actions }) => (
-  <header className="flex flex-wrap items-start justify-between gap-gutter-md">
-    <div className="flex flex-col gap-1 min-w-0">
-      <div className="flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        <Icon name={icon} size="xs" className="text-light-primary dark:text-dark-primary" />
-        <span>{section}</span>
-        <span className="text-light-outline dark:text-dark-outline">/</span>
-        <span>{roleLabel}</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-          {title}
-        </h1>
-        {hint && <InfoHint label={`About ${title}`} message={hint} />}
-      </div>
-      {subtitle && (
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl">
+}> = ({ icon, title, subtitle, hint, status, actions }) => (
+  <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pb-2 border-b border-light-outline-variant/70 dark:border-dark-outline-variant/70">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+      <Icon name={icon} size="sm" className="text-light-primary dark:text-dark-primary shrink-0" />
+      <h1 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface leading-tight">
+        {title}
+      </h1>
+      {hint && <InfoHint label={`About ${title}`} message={hint} />}
+      {status && <div className="flex flex-wrap items-center gap-1.5">{status}</div>}
+      {subtitle && !status && (
+        <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate max-w-[60ch]">
           {subtitle}
-        </p>
+        </span>
       )}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
@@ -276,32 +271,33 @@ export const FoldRegion: React.FC<{
   title: string;
   subtitle?: string;
   icon?: string;
+  badge?: React.ReactNode;
   defaultOpen?: boolean;
   children: React.ReactNode;
-}> = ({ id, title, subtitle, icon, defaultOpen = false, children }) => (
-  <section id={id} aria-labelledby={`heading-${id}`} className="scroll-mt-36">
+}> = ({ id, title, subtitle, icon, badge, defaultOpen = false, children }) => (
+  <section id={id} aria-labelledby={`heading-${id}`} className="scroll-mt-32">
     <details
       open={defaultOpen}
       className="group rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant"
     >
-      <summary className="list-none cursor-pointer px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container rounded-lg group-open:rounded-b-none group-open:border-b border-light-outline-variant dark:border-dark-outline-variant transition-colors">
-        <div className="flex items-center gap-gutter-sm">
+      <summary className="list-none cursor-pointer px-4 py-3 flex flex-wrap items-center justify-between gap-gutter-md hover:bg-light-surface-container dark:hover:bg-dark-surface-container rounded-lg group-open:rounded-b-none group-open:border-b border-light-outline-variant dark:border-dark-outline-variant transition-colors">
+        <div className="flex items-center gap-2 min-w-0">
           <Icon
             name="chevron_right"
             size="xs"
-            className="text-light-on-surface-variant dark:text-dark-on-surface-variant transition-transform group-open:rotate-90"
+            className="text-light-on-surface-variant dark:text-dark-on-surface-variant transition-transform group-open:rotate-90 shrink-0"
           />
           {icon && (
             <Icon
               name={icon}
-              size="sm"
-              className="text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              size="xs"
+              className="text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
             />
           )}
-          <div>
+          <div className="min-w-0">
             <h2
               id={`heading-${id}`}
-              className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface"
+              className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface"
             >
               {title}
             </h2>
@@ -312,8 +308,9 @@ export const FoldRegion: React.FC<{
             )}
           </div>
         </div>
+        {badge && <div className="shrink-0">{badge}</div>}
       </summary>
-      <div className="p-gutter-xl flex flex-col gap-gutter-lg">{children}</div>
+      <div className="p-4 flex flex-col gap-gutter-md">{children}</div>
     </details>
   </section>
 );

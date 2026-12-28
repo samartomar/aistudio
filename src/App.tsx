@@ -25,6 +25,11 @@ import {
   getPlaceMeta,
   shortRevision,
 } from './utils/workbenchLogic';
+import {
+  validateImportedProfileJson,
+  validateImportedSetupJson,
+  validateImportedTeamPolicyJson,
+} from './utils/inputValidation';
 import { TopBar } from './components/TopBar';
 import { GuidanceRail, PageAnchor } from './components/GuidanceRail';
 import { OverviewView } from './components/OverviewView';
@@ -33,24 +38,67 @@ import { RulesAndReviewView } from './components/RulesAndReviewView';
 import { UserPlaces } from './components/UserPlaces';
 import { EvidenceView } from './components/EvidenceView';
 import { UtilityViews } from './components/UtilityViews';
+import { InstanceLauncher } from './components/InstanceLauncher';
+import { EnterprisePolicyGate } from './components/EnterprisePolicyGate';
 import { Icon } from './components/UiPrimitives';
 
 const STORAGE_KEY = 'aihq_workbench_ws2_r8_v2';
 
-function loadInitialStore(): WorkbenchStore {
+function parseModeFromUrl(): RoleId | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode');
+    if (mode === 'admin' || mode === 'enterprise' || mode === 'individual') {
+      return mode;
+    }
+  } catch {
+    // Ignore malformed search strings
+  }
+  return null;
+}
+
+function syncModeToUrl(mode: RoleId | null): void {
+  try {
+    const url = new URL(window.location.href);
+    if (mode) {
+      url.searchParams.set('mode', mode);
+    } else {
+      url.searchParams.delete('mode');
+    }
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Ignore history restrictions in sandboxed frames
+  }
+}
+
+function loadInitialStore(urlMode: RoleId | null): WorkbenchStore {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_WORKBENCH_STORE;
+    if (!raw) {
+      if (!urlMode) return INITIAL_WORKBENCH_STORE;
+      return {
+        ...INITIAL_WORKBENCH_STORE,
+        role: urlMode,
+        activePlace: INITIAL_WORKBENCH_STORE.priorPlaces[urlMode] ?? 'record',
+      };
+    }
     const parsed = JSON.parse(raw) as Partial<WorkbenchStore>;
     if (!parsed || !parsed.adminDraft || !parsed.host) return INITIAL_WORKBENCH_STORE;
+    const mergedPrior = { ...INITIAL_WORKBENCH_STORE.priorPlaces, ...(parsed.priorPlaces ?? {}) };
+    const effectiveRole = urlMode ?? parsed.role ?? INITIAL_WORKBENCH_STORE.role;
+    const effectivePlace = urlMode
+      ? mergedPrior[urlMode] ?? 'record'
+      : parsed.activePlace ?? INITIAL_WORKBENCH_STORE.activePlace;
     return {
       ...INITIAL_WORKBENCH_STORE,
       ...parsed,
+      role: effectiveRole,
+      activePlace: effectivePlace,
       host: { ...INITIAL_WORKBENCH_STORE.host, ...parsed.host },
       adminDraft: { ...INITIAL_WORKBENCH_STORE.adminDraft, ...parsed.adminDraft },
       enterpriseDraft: { ...INITIAL_WORKBENCH_STORE.enterpriseDraft, ...(parsed.enterpriseDraft ?? {}) },
       individualDraft: { ...INITIAL_WORKBENCH_STORE.individualDraft, ...(parsed.individualDraft ?? {}) },
-      priorPlaces: { ...INITIAL_WORKBENCH_STORE.priorPlaces, ...(parsed.priorPlaces ?? {}) },
+      priorPlaces: mergedPrior,
     };
   } catch {
     return INITIAL_WORKBENCH_STORE;
@@ -60,7 +108,6 @@ function loadInitialStore(): WorkbenchStore {
 function getAnchorsForPlace(role: RoleId, place: PlaceId): PageAnchor[] {
   if (place === 'review') {
     return [
-      { id: 'rules-summary', label: 'The rules in this draft' },
       { id: 'draft-rules', label: 'Draft policy rules' },
       { id: 'core-review', label: 'Core policy preview & review' },
       { id: 'continue-elsewhere', label: 'Continue elsewhere' },
@@ -68,7 +115,6 @@ function getAnchorsForPlace(role: RoleId, place: PlaceId): PageAnchor[] {
   }
   if (place === 'organization') {
     return [
-      { id: 'org-checks', label: 'Organization draft checks' },
       { id: 'org-identity', label: 'Organization & CLI targets' },
       { id: 'org-publication-identity', label: 'Publication identity' },
       { id: 'org-team-access', label: 'Team access' },
@@ -77,51 +123,38 @@ function getAnchorsForPlace(role: RoleId, place: PlaceId): PageAnchor[] {
   if (place === 'versions') {
     return [
       { id: 'versions-table', label: 'Pinned vs installed' },
-      { id: 'versions-saved', label: 'Saved version references' },
+      { id: 'versions-saved', label: 'Version gate tests' },
       { id: 'versions-tech-checks', label: 'Technical checks' },
       { id: 'versions-digests', label: 'Commits and digests' },
     ];
   }
   if (place === 'catalog') {
-    return role === 'admin'
-      ? [
-          { id: 'catalog-summary', label: 'For members to choose from' },
-          { id: 'catalog-whole-sources', label: 'Whole sources' },
-          { id: 'catalog-single-items', label: 'Single Catalog items' },
-          { id: 'catalog-route-check', label: 'Check a route' },
-        ]
-      : [
-          { id: 'catalog-browse', label: 'Added for every Tool' },
-          { id: 'catalog-doc-check', label: 'Check a Catalog document' },
-        ];
+    return [];
   }
   if (place === 'own') {
     return role === 'admin'
       ? [
-          { id: 'own-summary', label: 'What is recorded' },
           { id: 'own-files', label: 'Source & supporting files' },
           { id: 'own-recorded', label: 'Recorded sources' },
-          { id: 'own-record-check', label: 'Check a content record' },
+          { id: 'own-installed', label: 'Installed changes' },
         ]
       : [
-          { id: 'user-own-summary', label: 'What you have recorded' },
           { id: 'user-own-files', label: 'Source & files' },
           { id: 'user-own-sources', label: 'Recorded sources' },
         ];
   }
   if (place === 'publish') {
     return [
-      { id: 'publish-checklist', label: 'Before publishing' },
-      { id: 'publish-actions', label: 'Publish or share' },
+      { id: 'publish-handoff', label: 'Readiness & share' },
       { id: 'publish-current', label: 'Current revision' },
-      { id: 'publish-keep', label: 'Keep the draft' },
+      { id: 'publish-keep', label: 'Draft JSON file' },
     ];
   }
   if (place === 'team') {
     return [
       { id: 'team-selection', label: 'Active team selection' },
       { id: 'team-compare', label: 'Why a choice is allowed' },
-      { id: 'team-inputs', label: 'Inputs this policy uses' },
+      { id: 'team-inputs', label: 'Policy JSON & pins' },
     ];
   }
   if (place === 'targets') {
@@ -133,43 +166,44 @@ function getAnchorsForPlace(role: RoleId, place: PlaceId): PageAnchor[] {
   }
   if (place === 'tool-setup') {
     return [
-      { id: 'tool-setup-preselected', label: 'Preselected for you' },
-      { id: 'tool-setup-instructions', label: 'Instructions and Tool Setup' },
-      { id: 'tool-setup-inputs', label: 'Settings entered once' },
+      { id: 'tool-setup-preselected', label: 'Guides & tool recipes' },
+      { id: 'tool-setup-instructions', label: 'Custom instructions' },
+      { id: 'tool-setup-inputs', label: 'Config variables' },
     ];
   }
   if (place === 'project') {
     return [
-      { id: 'project-folder', label: 'This project folder' },
-      { id: 'project-ask-core', label: 'Ask Core: preview & prepare' },
+      { id: 'project-folder', label: 'Project folder & CLI' },
+      { id: 'project-ask-core', label: 'Preview & prepare' },
       { id: 'project-installed', label: 'Installed now' },
     ];
   }
   if (place === 'reuse') {
     return [
-      { id: 'reuse-holds', label: 'What the setup file holds' },
+      { id: 'reuse-holds', label: 'Setup summary' },
       { id: 'reuse-surface', label: 'Export & open' },
       { id: 'reuse-plan-inputs', label: 'Plan inputs' },
     ];
   }
   if (place === 'evidence') {
     return [
-      { id: 'evidence-setup', label: 'On this setup' },
-      { id: 'evidence-detail', label: 'Evidence for one item' },
+      { id: 'evidence-setup', label: 'Items to inspect' },
+      { id: 'evidence-detail', label: 'Evidence & findings' },
       { id: 'evidence-scan-material', label: 'Scan your material' },
-      { id: 'evidence-coverage', label: 'Coverage' },
     ];
   }
   return [];
 }
 
 export default function App() {
-  const [store, setStore] = useState<WorkbenchStore>(loadInitialStore);
+  const [instanceMode, setInstanceMode] = useState<RoleId | null>(() => parseModeFromUrl());
+  const [store, setStore] = useState<WorkbenchStore>(() => loadInitialStore(parseModeFromUrl()));
   const [isDark, setIsDark] = useState<boolean>(true);
   const [corePreview, setCorePreview] = useState<CoreEvaluationResult | null>(null);
   const [projectWord, setProjectWord] = useState<ProjectActivityWord>('Not asked in this visit');
   const [preparedReview, setPreparedReview] = useState<PreparedReview | null>(null);
   const [activeAnchor, setActiveAnchor] = useState<string>('');
+  const [focusedEvidenceItemId, setFocusedEvidenceItemId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [undoSnapshot, setUndoSnapshot] = useState<{
     role: RoleId;
@@ -226,7 +260,9 @@ export default function App() {
     setActiveAnchor(anchors[0]?.id ?? '');
   }, [store.activePlace, store.role, anchors]);
 
-  const handleSelectRole = (nextRole: RoleId) => {
+  const handleLaunchInstance = (nextRole: RoleId) => {
+    setInstanceMode(nextRole);
+    syncModeToUrl(nextRole);
     setStore((prev) => {
       const targetPlace = prev.priorPlaces[nextRole] ?? 'record';
       return {
@@ -237,6 +273,12 @@ export default function App() {
     });
     setPreparedReview(null);
     setProjectWord('Not asked in this visit');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSwitchInstance = () => {
+    setInstanceMode(null);
+    syncModeToUrl(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -253,6 +295,11 @@ export default function App() {
       };
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleInspectEvidence = (itemId: string) => {
+    setFocusedEvidenceItemId(itemId);
+    handleSelectPlace('evidence');
   };
 
   const handleAnchorClick = (anchorId: string) => {
@@ -328,7 +375,7 @@ export default function App() {
       policyHistory: [rev, ...prev.policyHistory].slice(0, 12),
     }));
     notify(
-      `Shared revision ${shortRevision(rev.revision)} locally in this browser. Switch to Enterprise User to inspect restrictions.`
+      `Shared revision ${shortRevision(rev.revision)} locally in this browser. Open an Enterprise User instance to inspect restrictions.`
     );
   };
 
@@ -373,23 +420,35 @@ export default function App() {
   const handleApplyProfile = (profile: ProfileRecord) => {
     setStore((prev) => {
       const targetRole = prev.role === 'admin' ? 'individual' : prev.role;
+      const prevDraft = targetRole === 'enterprise' ? prev.enterpriseDraft : prev.individualDraft;
       const baseItems: Record<string, string[]> = {};
       for (const cliId of profile.clients) {
-        const fwId = profile.bases[cliId];
-        if (fwId) {
-          baseItems[cliId] = STATIC_WORKBENCH_DATA.items
-            .filter((i) => i.framework === fwId && i.clients.includes(cliId))
-            .map((i) => i.id);
+        if (profile.baseItems && Array.isArray(profile.baseItems[cliId])) {
+          baseItems[cliId] = [...profile.baseItems[cliId]];
+        } else {
+          const fwId = profile.bases[cliId];
+          if (fwId) {
+            baseItems[cliId] = STATIC_WORKBENCH_DATA.items
+              .filter((i) => i.framework === fwId && i.clients.includes(cliId))
+              .map((i) => i.id);
+          }
         }
       }
       const nextDraft: UserDraft = {
-        ...(targetRole === 'enterprise' ? prev.enterpriseDraft : prev.individualDraft),
+        ...EMPTY_USER_DRAFT,
+        pinnedCatalogCommit: prevDraft.pinnedCatalogCommit,
         clients: [...profile.clients],
         bases: { ...profile.bases },
         baseItems,
         items: [...profile.items],
         guides: profile.guides,
         firstTask: profile.firstTask,
+        toolExclusions: profile.toolExclusions ? [...profile.toolExclusions] : [],
+        toolClientExclusions: profile.toolClientExclusions ? [...profile.toolClientExclusions] : [],
+        toolPlatform: profile.toolPlatform ?? EMPTY_USER_DRAFT.toolPlatform,
+        instructions: profile.instructions ?? '',
+        instructionUpdates: profile.instructionUpdates ?? EMPTY_USER_DRAFT.instructionUpdates,
+        scope: profile.scope ?? (targetRole === 'enterprise' ? 'project' : EMPTY_USER_DRAFT.scope),
       };
       return {
         ...prev,
@@ -400,11 +459,17 @@ export default function App() {
           : { individualDraft: nextDraft }),
       };
     });
-    notify(`Applied Profile "${profile.name}".`);
+    notify(`Applied Profile "${profile.name}" (replaced current draft settings).`);
   };
 
   const handleSaveCurrentAsProfile = (name: string, description: string) => {
     const ud = getActiveUserDraft(store);
+    const savedBaseItems: Record<string, string[]> = {};
+    for (const cid of ud.clients) {
+      if (Array.isArray(ud.baseItems[cid])) {
+        savedBaseItems[cid] = [...ud.baseItems[cid]];
+      }
+    }
     const created: ProfileRecord = {
       id: `prof-${Date.now()}`,
       name,
@@ -412,9 +477,16 @@ export default function App() {
       description,
       clients: [...ud.clients],
       bases: { ...ud.bases },
+      baseItems: savedBaseItems,
       items: [...ud.items],
-      guides: ud.guides === 'excluded' ? 'excluded' : 'included',
+      guides: ud.guides,
       firstTask: ud.firstTask,
+      toolExclusions: [...ud.toolExclusions],
+      toolClientExclusions: [...ud.toolClientExclusions],
+      toolPlatform: ud.toolPlatform,
+      instructions: ud.instructions,
+      instructionUpdates: ud.instructionUpdates,
+      scope: ud.scope,
       builtIn: false,
     };
     setStore((prev) => ({ ...prev, profiles: [created, ...prev.profiles] }));
@@ -437,7 +509,13 @@ export default function App() {
   };
 
   const handleImportJson = (file: File) => {
-    readJsonFile(file, (data) => {
+    readJsonFile(file, (raw) => {
+      const checked = validateImportedSetupJson(raw, store.role);
+      if (!checked.ok || !checked.value) {
+        notify(checked.error ?? `Invalid setup JSON in ${file.name}.`);
+        return;
+      }
+      const data = checked.value;
       if (store.role === 'admin') {
         handleUpdateAdminDraft((d) => ({
           ...d,
@@ -465,32 +543,64 @@ export default function App() {
               ? (data.baseItems as Record<string, string[]>)
               : d.baseItems,
           items: Array.isArray(data.items) ? (data.items as string[]) : d.items,
+          guides:
+            data.guides === 'included' || data.guides === 'excluded' || data.guides === 'omitted'
+              ? data.guides
+              : d.guides,
+          scope: data.scope === 'project' || data.scope === 'user' ? data.scope : d.scope,
           toolExclusions: Array.isArray(data.toolExclusions)
             ? (data.toolExclusions as string[])
             : d.toolExclusions,
           toolClientExclusions: Array.isArray(data.toolClientExclusions)
             ? (data.toolClientExclusions as string[])
             : d.toolClientExclusions,
+          toolPlatform:
+            typeof data.toolPlatform === 'string' && data.toolPlatform.trim()
+              ? data.toolPlatform
+              : d.toolPlatform,
           instructions:
             typeof data.instructions === 'string' ? data.instructions : d.instructions,
+          instructionUpdates:
+            data.instructionUpdates === 'reviewed' || data.instructionUpdates === 'allowed'
+              ? data.instructionUpdates
+              : d.instructionUpdates,
           firstTask: typeof data.firstTask === 'string' ? data.firstTask : d.firstTask,
+          source: typeof data.source === 'string' ? data.source : d.source,
+          ownSources: Array.isArray(data.ownSources)
+            ? (data.ownSources as UserDraft['ownSources'])
+            : d.ownSources,
+          files: Array.isArray(data.files) ? (data.files as UserDraft['files']) : d.files,
+          inputValues:
+            data.inputValues && typeof data.inputValues === 'object'
+              ? (data.inputValues as Record<string, Record<string, string>>)
+              : d.inputValues,
         }));
-        notify(`Loaded setup from ${file.name}.`);
+        notify(`Loaded full setup from ${file.name}.`);
       }
     });
   };
 
   const handleImportTeamSelection = (file: File) => {
-    readJsonFile(file, (data) => {
-      const sel = (data.selection ?? data) as Record<string, unknown>;
+    readJsonFile(file, (raw) => {
+      const checked = validateImportedTeamPolicyJson(raw);
+      if (!checked.ok || !checked.value) {
+        notify(checked.error ?? `Invalid policy JSON in ${file.name}.`);
+        return;
+      }
+      const sel = checked.value;
       const imported = createPublishedRevision(
         {
           ...store.adminDraft,
           organization:
-            typeof sel.organization === 'string' ? sel.organization : 'Imported Organization',
+            typeof sel.organization === 'string' && sel.organization.trim()
+              ? sel.organization
+              : 'Imported Organization',
           clients: Array.isArray(sel.clients)
             ? (sel.clients as string[])
             : store.adminDraft.clients,
+          items: Array.isArray(sel.items)
+            ? (sel.items as string[])
+            : store.adminDraft.items,
           rules: Array.isArray(sel.rules)
             ? (sel.rules as AdminDraft['rules'])
             : store.adminDraft.rules,
@@ -501,21 +611,139 @@ export default function App() {
       );
       setStore((prev) => ({
         ...prev,
+        host: {
+          ...prev.host,
+          managedMode: false,
+          managedPolicyRead: false,
+          signedOut: false,
+        },
+        activePlace: prev.role === 'enterprise' && !prev.published ? 'team' : prev.activePlace,
         published: { ...imported, origin: 'opened from a file' },
       }));
-      notify(`Opened team selection from ${file.name}.`);
+      notify(`Opened team policy from ${file.name}.`);
     });
   };
 
+  const handleConnectGithubPolicy = (params: {
+    repository: string;
+    branch: string;
+    policyPath: string;
+  }) => {
+    const owner = params.repository.split('/')[0] || 'Organization';
+    const orgName =
+      store.adminDraft.organization &&
+      store.adminDraft.organization !== 'Your organization'
+        ? store.adminDraft.organization
+        : owner
+            .split(/[-_]+/)
+            .filter(Boolean)
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ');
+
+    const effectiveRules: AdminDraft['rules'] =
+      store.adminDraft.rules.length > 0
+        ? store.adminDraft.rules
+        : [
+            {
+              id: 'gh-rule-superpowers',
+              subject: 'Superpowers',
+              subjectKind: 'framework',
+              scope: 'Framework default',
+              effect: 'Permit',
+              placement: 'Organization',
+              clis: ['Claude Code', 'Codex'],
+              repositories: '*',
+            },
+          ];
+
+    const effectiveClients =
+      store.adminDraft.clients.length > 0 ? store.adminDraft.clients : ['claude-code', 'codex'];
+
+    const draftForPolicy: AdminDraft = {
+      ...store.adminDraft,
+      organization: orgName,
+      clients: effectiveClients,
+      rules: effectiveRules,
+    };
+
+    const nextHost: WorkbenchStore['host'] = {
+      ...store.host,
+      managedMode: true,
+      managedPolicyRead: true,
+      signedOut: false,
+      githubDestination: {
+        repository: params.repository,
+        baseBranch: params.branch,
+        policyPath: params.policyPath,
+      },
+    };
+
+    const rev = createPublishedRevision(
+      draftForPolicy,
+      { ...store, host: nextHost },
+      STATIC_WORKBENCH_DATA,
+      'github'
+    );
+    const githubRev = {
+      ...rev,
+      origin: 'github' as const,
+      repository: params.repository,
+      branch: params.branch,
+    };
+
+    setStore((prev) => ({
+      ...prev,
+      host: nextHost,
+      published: githubRev,
+      policyHistory: [githubRev, ...prev.policyHistory].slice(0, 12),
+      activePlace: 'team',
+    }));
+    notify(`Connected team policy from ${params.repository} (${params.branch}:${params.policyPath}).`);
+  };
+
+  const handleUseLocalAdminPolicy = () => {
+    const rev = createPublishedRevision(store.adminDraft, store, STATIC_WORKBENCH_DATA, 'shared locally');
+    setStore((prev) => ({
+      ...prev,
+      host: {
+        ...prev.host,
+        managedMode: false,
+        managedPolicyRead: false,
+        signedOut: false,
+      },
+      published: rev,
+      policyHistory: [rev, ...prev.policyHistory].slice(0, 12),
+      activePlace: 'team',
+    }));
+    notify(`Loaded local Admin policy (${rev.selection.organization} · rev ${shortRevision(rev.revision)}).`);
+  };
+
+  const handleDisconnectTeamPolicy = () => {
+    setStore((prev) => ({
+      ...prev,
+      published: null,
+      host: {
+        ...prev.host,
+        managedMode: false,
+        managedPolicyRead: false,
+      },
+      activePlace: 'team',
+    }));
+    setPreparedReview(null);
+    notify('Disconnected team policy. Connect a GitHub location or open a policy JSON file to continue.');
+  };
+
   const handleImportProfile = (file: File) => {
-    readJsonFile(file, (data) => {
-      if (typeof data.name !== 'string') {
-        notify('Invalid Profile file: missing name.');
+    readJsonFile(file, (raw) => {
+      const checked = validateImportedProfileJson(raw);
+      if (!checked.ok || !checked.value) {
+        notify(checked.error ?? `Invalid Profile file: ${file.name}`);
         return;
       }
+      const data = checked.value;
       const imported: ProfileRecord = {
         id: `prof-imp-${Date.now()}`,
-        name: data.name,
+        name: String(data.name).trim(),
         author: typeof data.author === 'string' ? data.author : 'Imported',
         description:
           typeof data.description === 'string' ? data.description : 'Imported Profile JSON.',
@@ -524,9 +752,27 @@ export default function App() {
           data.bases && typeof data.bases === 'object'
             ? (data.bases as Record<string, string>)
             : {},
+        baseItems:
+          data.baseItems && typeof data.baseItems === 'object'
+            ? (data.baseItems as Record<string, string[]>)
+            : undefined,
         items: Array.isArray(data.items) ? (data.items as string[]) : [],
-        guides: data.guides === 'excluded' ? 'excluded' : 'included',
+        guides:
+          data.guides === 'excluded' || data.guides === 'omitted' ? data.guides : 'included',
         firstTask: typeof data.firstTask === 'string' ? data.firstTask : '',
+        toolExclusions: Array.isArray(data.toolExclusions)
+          ? (data.toolExclusions as string[])
+          : undefined,
+        toolClientExclusions: Array.isArray(data.toolClientExclusions)
+          ? (data.toolClientExclusions as string[])
+          : undefined,
+        toolPlatform: typeof data.toolPlatform === 'string' ? data.toolPlatform : undefined,
+        instructions: typeof data.instructions === 'string' ? data.instructions : undefined,
+        instructionUpdates:
+          data.instructionUpdates === 'reviewed' || data.instructionUpdates === 'allowed'
+            ? data.instructionUpdates
+            : undefined,
+        scope: data.scope === 'project' || data.scope === 'user' ? data.scope : undefined,
         builtIn: false,
       };
       setStore((prev) => ({ ...prev, profiles: [imported, ...prev.profiles] }));
@@ -571,16 +817,34 @@ export default function App() {
     notify('Restored previous draft.');
   };
 
+  const enterprisePolicyLocked =
+    store.role === 'enterprise' &&
+    (!store.published || (store.host.managedMode && !store.host.managedPolicyRead));
+
   const showTwoColumn =
     store.activePlace !== 'record' &&
     store.activePlace !== 'catalog' &&
     !isUtility &&
-    !store.host.signedOut;
+    !store.host.signedOut &&
+    !enterprisePolicyLocked;
   const returnPlace = store.priorPlaces[store.role] ?? 'record';
   const nextFooterMeta =
     nextAction && !nextAction.condition && nextAction.place && nextAction.place !== store.activePlace
       ? getPlaceMeta(store.role, nextAction.place)
       : null;
+
+  if (!instanceMode) {
+    return (
+      <InstanceLauncher
+        published={store.published}
+        managedPolicyRead={store.host.managedPolicyRead}
+        managedMode={store.host.managedMode}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((d) => !d)}
+        onLaunchInstance={handleLaunchInstance}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container flex flex-col">
@@ -590,12 +854,17 @@ export default function App() {
         placeLines={placeLines}
         projectWord={projectWord}
         isDark={isDark}
+        policyLocked={enterprisePolicyLocked}
         onToggleTheme={() => setIsDark((d) => !d)}
-        onSelectRole={handleSelectRole}
         onSelectPlace={handleSelectPlace}
+        onSwitchInstance={handleSwitchInstance}
       />
 
-      <div className="flex-1 w-full px-page-margin py-gutter-lg">
+      <div
+        className={`flex-1 w-full px-page-margin ${
+          store.activePlace === 'catalog' ? 'py-2.5' : 'py-3'
+        }`}
+      >
         {/* Signed out of team access gate */}
         {store.host.signedOut && store.role !== 'individual' && !isUtility ? (
           <main className="w-full rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-warning/50 p-gutter-xl flex flex-col gap-gutter-lg">
@@ -606,7 +875,7 @@ export default function App() {
               Sign in to access {store.host.githubDestination.repository}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              This workspace is configured for GitHub-managed team access, and the current session is signed out. Sign back in to read or publish team policies, or switch to Individual User for local personal setup.
+              This workspace is configured for GitHub-managed team access, and the current session is signed out. Sign back in to read or publish team policies, or launch a different instance.
             </p>
             <div className="flex flex-wrap gap-gutter-md">
               <button
@@ -621,13 +890,23 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => handleSelectRole('individual')}
+                onClick={handleSwitchInstance}
                 className="px-gutter-lg py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
               >
-                Switch to Individual User
+                Choose a different instance
               </button>
             </div>
           </main>
+        ) : enterprisePolicyLocked ? (
+          <EnterprisePolicyGate
+            store={store}
+            staticData={STATIC_WORKBENCH_DATA}
+            onConnectGithubPolicy={handleConnectGithubPolicy}
+            onImportTeamSelection={handleImportTeamSelection}
+            onUseLocalAdminPolicy={handleUseLocalAdminPolicy}
+            onReturnToLauncher={handleSwitchInstance}
+            onNotify={notify}
+          />
         ) : (
           <div
             className={
@@ -664,6 +943,7 @@ export default function App() {
                 <EvidenceView
                   store={store}
                   staticData={STATIC_WORKBENCH_DATA}
+                  focusedItemId={focusedEvidenceItemId}
                   onAddDisposition={handleAddDisposition}
                   onNotify={notify}
                 />
@@ -695,6 +975,7 @@ export default function App() {
                   onImportAdminDraft={handleImportJson}
                   onRemoveInstalledChange={handleRemoveInstalledChange}
                   onNavigate={handleSelectPlace}
+                  onInspectEvidence={handleInspectEvidence}
                   onNotify={notify}
                 />
               ) : (
@@ -716,6 +997,7 @@ export default function App() {
                   onUpdateUserDraft={handleUpdateUserDraft}
                   onUpdateHost={handleUpdateHost}
                   onImportTeamSelection={handleImportTeamSelection}
+                  onDisconnectTeamPolicy={handleDisconnectTeamPolicy}
                   onImportUserSetup={handleImportJson}
                   onSetProjectWord={setProjectWord}
                   onPrepareReview={handlePrepareReview}
@@ -727,6 +1009,7 @@ export default function App() {
                   onRemoveInstalledChange={handleRemoveInstalledChange}
                   onResetCurrentDraft={handleResetCurrentDraft}
                   onNavigate={handleSelectPlace}
+                  onInspectEvidence={handleInspectEvidence}
                   onNotify={notify}
                 />
               )}
@@ -748,7 +1031,7 @@ export default function App() {
       </div>
 
       {/* Footer with Reset draft, Undo reset, and quiet secondary Next link */}
-      {!isUtility && (
+      {!isUtility && !enterprisePolicyLocked && (
         <footer className="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low/60 dark:bg-dark-surface-container-low/60">
           <div className="w-full px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
             <div className="flex flex-wrap items-center gap-gutter-md">

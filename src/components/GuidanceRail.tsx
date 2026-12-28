@@ -33,8 +33,19 @@ export const GuidanceRail: React.FC<GuidanceRailProps> = ({
 
   const meta = getPlaceMeta(role, activePlace);
   const currentLine = placeLines[activePlace];
+  // Screens with inline status in their compact header avoid repeating the same status sentence in the rail
   const hideStatus =
-    role === 'admin' && (activePlace === 'organization' || activePlace === 'versions');
+    activePlace === 'organization' ||
+    activePlace === 'versions' ||
+    activePlace === 'own' ||
+    activePlace === 'publish' ||
+    activePlace === 'review' ||
+    activePlace === 'evidence' ||
+    activePlace === 'team' ||
+    activePlace === 'targets' ||
+    activePlace === 'tool-setup' ||
+    activePlace === 'project' ||
+    activePlace === 'reuse';
 
   const nextTargetMeta =
     nextAction && !nextAction.condition && nextAction.place && nextAction.place !== activePlace

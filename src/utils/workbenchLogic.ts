@@ -577,7 +577,69 @@ export function getAttentionRows(
     }
   }
 
+  // Active items (global or per-CLI base members) with a captured DO NOT INSTALL Scan verdict
+  const activeClientsByItem = new Map<string, string[]>();
+  for (const itemId of draft.items) {
+    activeClientsByItem.set(itemId, ['every Tool']);
+  }
+  for (const clientId of draft.clients) {
+    const cliName = staticData.clients.find((c) => c.id === clientId)?.name ?? clientId;
+    for (const itemId of draft.baseItems[clientId] ?? []) {
+      const existing = activeClientsByItem.get(itemId) ?? [];
+      if (!existing.includes(cliName)) {
+        activeClientsByItem.set(itemId, [...existing, cliName]);
+      }
+    }
+  }
+
+  for (const [itemId, where] of activeClientsByItem.entries()) {
+    const item = staticData.items.find((i) => i.id === itemId);
+    if (!item || !item.scanEvidenceCaptured || item.scanStatus !== 'stop') continue;
+    const scanSummary = PINNED_WS2_R8.scanEvidence.assessment.summary;
+    const highCount = item.findings.filter((f) => f.severity === 'high').length;
+    rows.push({
+      id: `attn-scan-${item.id}`,
+      tone: 'attention',
+      place: 'evidence',
+      subject: `${item.title} (${item.frameworkName})`,
+      text: `Included for ${where.join(', ')} — captured Scan verdict is ${scanSummary.label} (score ${scanSummary.score}, ${highCount} high findings). Review findings before installing or uncheck it in Tools and bases.`,
+      fixLabel: 'Inspect Scan findings in Evidence',
+      fixPlace: 'evidence',
+    });
+  }
+
   return rows;
+}
+
+export interface EffectiveUserItemSummary {
+  globalIds: string[];
+  baseOnlyIds: string[];
+  allActiveIds: string[];
+  flaggedScanItems: CatalogItem[];
+}
+
+export function getEffectiveUserItems(
+  draft: UserDraft,
+  allowedItems: CatalogItem[]
+): EffectiveUserItemSummary {
+  const allowedById = new Map(allowedItems.map((i) => [i.id, i]));
+  const globalIds = draft.items.filter((id) => allowedById.has(id));
+  const globalSet = new Set(globalIds);
+  const baseUnique = new Set<string>();
+  for (const cid of draft.clients) {
+    for (const id of draft.baseItems[cid] ?? []) {
+      if (allowedById.has(id)) baseUnique.add(id);
+    }
+  }
+  const baseOnlyIds = [...baseUnique].filter((id) => !globalSet.has(id));
+  const allActiveIds = [...new Set([...globalIds, ...baseUnique])];
+  const flaggedScanItems = allActiveIds
+    .map((id) => allowedById.get(id))
+    .filter(
+      (item): item is CatalogItem =>
+        Boolean(item && item.scanEvidenceCaptured && (item.scanStatus === 'stop' || item.scanStatus === 'caution'))
+    );
+  return { globalIds, baseOnlyIds, allActiveIds, flaggedScanItems };
 }
 
 export function isMemberPrepareBlocked(store: WorkbenchStore): boolean {
@@ -731,7 +793,7 @@ export function getPlaceLines(
       ? restrictEnterpriseData(staticData, store.published)
       : { clients: staticData.clients, items: staticData.items };
   const validClients = d.clients.filter((id) => roleData.clients.some((c) => c.id === id));
-  const validItems = d.items.filter((id) => roleData.items.some((i) => i.id === id));
+  const effective = getEffectiveUserItems(d, roleData.items);
 
   out.targets = hasAttnAt('targets')
     ? { text: attnWord, tone: attnTone }
@@ -741,13 +803,24 @@ export function getPlaceLines(
         ? { text: plural(validClients.length, 'Tool', 'Tools'), tone: 'saved' }
         : { text: 'Nothing chosen yet', tone: 'empty' };
 
+  const catalogLabel = (() => {
+    const g = effective.globalIds.length;
+    const b = effective.baseOnlyIds.length;
+    const total = effective.allActiveIds.length;
+    if (total === 0) return 'Nothing added yet';
+    if (g > 0 && b > 0) return `${g} global · ${b} base (${total} total)`;
+    if (b > 0) return `${plural(b, 'base item', 'base items')}`;
+    return plural(g, 'item', 'items');
+  })();
+
   out.catalog = hasAttnAt('catalog')
     ? { text: attnWord, tone: attnTone }
     : cond
       ? { text: 'Waiting on the team selection', tone: 'wait' }
-      : validItems.length
-        ? { text: plural(validItems.length, 'item', 'items'), tone: 'saved' }
-        : { text: 'Nothing added yet', tone: 'empty' };
+      : {
+          text: catalogLabel,
+          tone: effective.allActiveIds.length > 0 ? 'saved' : 'empty',
+        };
 
   const ownParts = [
     d.source.trim() ? 'source reference' : null,
@@ -762,13 +835,24 @@ export function getPlaceLines(
   };
 
   const guidesWord =
-    d.guides === 'included' ? 'included' : d.guides === 'excluded' ? 'left out' : 'omitted from draft';
+    d.guides === 'included' ? 'included' : d.guides === 'excluded' ? 'left out' : 'omitted';
+  const offeredRecipes = roleData.items.filter((i) => i.kind === 'ai-setup');
+  const activeRecipes = offeredRecipes.filter((r) => !d.toolExclusions.includes(r.id)).length;
   out['tool-setup'] = {
-    text: `Guides ${guidesWord}`,
+    text:
+      offeredRecipes.length > 0
+        ? `Guides ${guidesWord} · ${activeRecipes}/${offeredRecipes.length} recipes`
+        : `Guides ${guidesWord}`,
     tone: d.guides === 'included' || d.guides === 'excluded' ? 'saved' : 'empty',
   };
 
-  out.evidence = { text: 'Read when you ask', tone: 'ask' };
+  out.evidence =
+    effective.flaggedScanItems.length > 0
+      ? {
+          text: `${plural(effective.flaggedScanItems.length, 'active item', 'active items')} flagged · ${PINNED_WS2_R8.scanEvidence.assessment.summary.label}`,
+          tone: 'attention',
+        }
+      : { text: '1 captured summary · read when asked', tone: 'ask' };
 
   out.project = isMemberPrepareBlocked(store)
     ? {
@@ -1213,6 +1297,9 @@ export function buildRecordedIndividualSetupExport(draft: UserDraft) {
     scope: draft.scope,
     guides: draft.guides,
     instructionUpdates: draft.instructionUpdates,
+    source: draft.source,
+    ownSources: [...draft.ownSources],
+    files: [...draft.files],
     ...(Object.keys(draft.inputValues).length > 0 ? { inputValues: draft.inputValues } : {}),
     versionInputs: {
       packages: {

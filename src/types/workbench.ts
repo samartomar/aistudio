@@ -310,9 +310,16 @@ export interface ProfileRecord {
   description: string;
   clients: string[];
   bases: Record<string, string>;
+  baseItems?: Record<string, string[]>;
   items: string[];
-  guides: 'included' | 'excluded';
+  guides: 'omitted' | 'included' | 'excluded';
   firstTask: string;
+  toolExclusions?: string[];
+  toolClientExclusions?: string[];
+  toolPlatform?: string;
+  instructions?: string;
+  instructionUpdates?: 'reviewed' | 'allowed';
+  scope?: 'project' | 'user';
   builtIn?: boolean;
 }
 
@@ -617,9 +624,20 @@ export const INITIAL_PROFILES: ProfileRecord[] = [
       'Matches recorded/individual-setup.json: Claude Code & Codex on Superpowers, Gemini CLI on OpenSpec, plus ecc.skill.tdd-workflow.',
     clients: [...RECORDED_INDIVIDUAL.clients],
     bases: { ...RECORDED_INDIVIDUAL.bases },
+    baseItems: {
+      'claude-code': [...RECORDED_INDIVIDUAL.baseItems['claude-code']],
+      codex: [...RECORDED_INDIVIDUAL.baseItems.codex],
+      gemini: [...RECORDED_INDIVIDUAL.baseItems.gemini],
+    },
     items: [...RECORDED_INDIVIDUAL.items],
     guides: 'included',
     firstTask: RECORDED_INDIVIDUAL.firstTask,
+    toolExclusions: [...RECORDED_INDIVIDUAL.toolExclusions],
+    toolClientExclusions: [...RECORDED_INDIVIDUAL.toolClientExclusions],
+    toolPlatform: RECORDED_INDIVIDUAL.toolPlatform,
+    instructions: RECORDED_INDIVIDUAL.instructions,
+    instructionUpdates: RECORDED_INDIVIDUAL.instructionUpdates as 'allowed',
+    scope: RECORDED_INDIVIDUAL.scope as 'user',
     builtIn: true,
   },
   {

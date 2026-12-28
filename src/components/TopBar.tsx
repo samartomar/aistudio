@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   PlaceId,
   ProjectActivityWord,
-  RoleId,
   StateTone,
   WorkbenchStaticData,
   WorkbenchStore,
@@ -10,7 +9,6 @@ import {
 import {
   NAV_GROUPS,
   PlaceLine,
-  ROLE_META,
   UNKNOWN_POLICY,
   getPlaceMeta,
   shortHash,
@@ -24,12 +22,11 @@ interface TopBarProps {
   placeLines: Partial<Record<PlaceId, PlaceLine>>;
   projectWord: ProjectActivityWord;
   isDark: boolean;
+  policyLocked?: boolean;
   onToggleTheme: () => void;
-  onSelectRole: (role: RoleId) => void;
   onSelectPlace: (place: PlaceId) => void;
+  onSwitchInstance: () => void;
 }
-
-const ROLES: RoleId[] = ['admin', 'enterprise', 'individual'];
 
 const PLACE_ICONS: Record<PlaceId, string> = {
   record: 'dashboard',
@@ -54,9 +51,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   store,
   placeLines,
   isDark,
+  policyLocked = false,
   onToggleTheme,
-  onSelectRole,
   onSelectPlace,
+  onSwitchInstance,
 }) => {
   const [narrowNavOpen, setNarrowNavOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
@@ -67,15 +65,25 @@ export const TopBar: React.FC<TopBarProps> = ({
   const currentMeta = getPlaceMeta(role, activePlace);
   const currentLine = placeLines[activePlace];
 
+  const instanceLabel =
+    role === 'admin'
+      ? 'Enterprise Admin'
+      : role === 'enterprise'
+        ? 'Enterprise User'
+        : 'Individual';
+
   useEffect(() => {
     if (!contextOpen) return;
     const onDocClick = (e: MouseEvent) => {
-      if (contextRef.current && !contextRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (contextRef.current && !contextRef.current.contains(target)) {
         setContextOpen(false);
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setContextOpen(false);
+      if (e.key === 'Escape') {
+        setContextOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
@@ -212,45 +220,23 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="min-w-0 max-w-full flex flex-wrap items-center gap-gutter-md">
           <button
             type="button"
-            onClick={() => onSelectPlace('record')}
-            aria-label="AIHQ Workbench overview"
-            className="flex items-center gap-2 text-left cursor-pointer group"
+            onClick={() => {
+              if (!policyLocked) onSelectPlace('record');
+            }}
+            aria-label={`AIHQ Workbench — ${instanceLabel}`}
+            className={`flex items-center gap-2 text-left group ${policyLocked ? 'cursor-default' : 'cursor-pointer'}`}
           >
             <span className="workbench-logo" aria-hidden="true"><i /><i /><i /></span>
             <div className="flex items-baseline gap-1.5 whitespace-nowrap">
               <span className="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors">
                 AIHQ
               </span>
-              <span className="text-light-outline dark:text-dark-outline hidden sm:inline">/</span>
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hidden sm:inline">
-                Workbench
+              <span className="text-light-outline dark:text-dark-outline" aria-hidden="true">/</span>
+              <span className="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {instanceLabel}
               </span>
             </div>
           </button>
-
-          <nav
-            aria-label="Choose your role"
-            className="inline-flex max-w-full flex-wrap items-center p-0.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
-          >
-            {ROLES.map((r) => {
-              const active = role === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  aria-current={active ? 'true' : undefined}
-                  onClick={() => onSelectRole(r)}
-                  className={
-                    active
-                      ? 'px-2.5 py-1 rounded font-label text-label-md bg-light-primary dark:bg-dark-secondary-container text-light-on-primary dark:text-dark-on-surface transition-colors whitespace-nowrap shrink-0 cursor-pointer'
-                      : 'px-2.5 py-1 rounded font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors whitespace-nowrap shrink-0 cursor-pointer'
-                  }
-                >
-                  {ROLE_META[r].label}
-                </button>
-              );
-            })}
-          </nav>
         </div>
 
         {/* Right controls */}
@@ -432,17 +418,23 @@ export const TopBar: React.FC<TopBarProps> = ({
                       </button>
                     </>
                   ) : role === 'enterprise' ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setContextOpen(false);
-                        onSelectPlace('team');
-                      }}
-                      className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
-                    >
-                      <Icon name="groups" size="xs" />
-                      Open Team policy
-                    </button>
+                    !policyLocked ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setContextOpen(false);
+                          onSelectPlace('team');
+                        }}
+                        className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+                      >
+                        <Icon name="groups" size="xs" />
+                        Open Team policy
+                      </button>
+                    ) : (
+                      <span className="font-label text-label-sm text-warning">
+                        Connect policy to unlock workspace
+                      </span>
+                    )
                   ) : (
                     <button
                       type="button"
@@ -457,47 +449,69 @@ export const TopBar: React.FC<TopBarProps> = ({
                     </button>
                   )}
                 </div>
+
+                {/* Instance mode footer (tucked away for demo/testing) */}
+                <div className="pt-2.5 border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Instance · ?mode={role}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContextOpen(false);
+                      onSwitchInstance();
+                    }}
+                    className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary transition-colors cursor-pointer"
+                  >
+                    <Icon name="sync" size="xs" />
+                    <span>Switch instance</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
-          <span className="h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant hidden sm:inline-block mx-1" />
+          {!policyLocked && (
+            <>
+              <span className="h-4 w-px bg-light-outline-variant dark:bg-dark-outline-variant hidden sm:inline-block mx-1" />
 
-          <Tooltip content="Starter profiles saved in this browser" align="right">
-            <button
-              type="button"
-              onClick={() => onSelectPlace('profiles')}
-              className={utilBtnClass('profiles')}
-              aria-label="Profiles"
-            >
-              <Icon name="badge" size="sm" />
-              <span className="hidden xl:inline">Profiles</span>
-            </button>
-          </Tooltip>
+              <Tooltip content="Starter profiles saved in this browser" align="right">
+                <button
+                  type="button"
+                  onClick={() => onSelectPlace('profiles')}
+                  className={utilBtnClass('profiles')}
+                  aria-label="Profiles"
+                >
+                  <Icon name="badge" size="sm" />
+                  <span className="hidden xl:inline">Profiles</span>
+                </button>
+              </Tooltip>
 
-          <Tooltip content="Pinned versions, Catalog integrity, and CLI profiles" align="right">
-            <button
-              type="button"
-              onClick={() => onSelectPlace('diagnostics')}
-              className={utilBtnClass('diagnostics')}
-              aria-label="Diagnostics"
-            >
-              <Icon name="monitoring" size="sm" />
-              <span className="hidden xl:inline">Diagnostics</span>
-            </button>
-          </Tooltip>
+              <Tooltip content="Pinned versions, Catalog integrity, and CLI profiles" align="right">
+                <button
+                  type="button"
+                  onClick={() => onSelectPlace('diagnostics')}
+                  className={utilBtnClass('diagnostics')}
+                  aria-label="Diagnostics"
+                >
+                  <Icon name="monitoring" size="sm" />
+                  <span className="hidden xl:inline">Diagnostics</span>
+                </button>
+              </Tooltip>
 
-          <Tooltip content="Exportable policy, setup, and evidence reports" align="right">
-            <button
-              type="button"
-              onClick={() => onSelectPlace('reports')}
-              className={utilBtnClass('reports')}
-              aria-label="Reports"
-            >
-              <Icon name="description" size="sm" />
-              <span className="hidden xl:inline">Reports</span>
-            </button>
-          </Tooltip>
+              <Tooltip content="Exportable policy, setup, and evidence reports" align="right">
+                <button
+                  type="button"
+                  onClick={() => onSelectPlace('reports')}
+                  className={utilBtnClass('reports')}
+                  aria-label="Reports"
+                >
+                  <Icon name="description" size="sm" />
+                  <span className="hidden xl:inline">Reports</span>
+                </button>
+              </Tooltip>
+            </>
+          )}
 
           <Tooltip content={isDark ? 'Switch to light theme' : 'Switch to dark theme'} align="right">
             <button
@@ -513,67 +527,69 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Workflow Navigation Tabs */}
-      <div className="border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/85">
-        <nav
-          aria-label="Workflow sections"
-          className="hidden md:flex w-full px-page-margin py-1.5 items-center gap-1 overflow-x-auto"
-        >
-          {renderPlaceLink('record')}
-          {groups.map((group) => (
-            <div
-              key={group.label}
-              className="flex items-center gap-1 pl-2.5 ml-1.5 border-l border-light-outline-variant/80 dark:border-dark-outline-variant/80 shrink-0"
-            >
-              <span className="font-label text-label-sm text-light-on-surface-variant/70 dark:text-dark-on-surface-variant/70 px-1 select-none">
-                {group.label}
-              </span>
-              {group.places.map((p) => renderPlaceLink(p))}
-            </div>
-          ))}
-        </nav>
-
-        {/* Mobile / Narrow navigation */}
-        <div className="md:hidden px-page-margin py-1.5">
-          <details
-            open={narrowNavOpen}
-            onToggle={(e) => setNarrowNavOpen((e.currentTarget as HTMLDetailsElement).open)}
-            className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
+      {/* Row 2: Workflow Navigation Tabs (hidden while Enterprise User is gated on policy selection) */}
+      {!policyLocked && (
+        <div className="border-t border-light-outline-variant/80 dark:border-dark-outline-variant/80 bg-light-surface-container-lowest/85 dark:bg-dark-surface-container-lowest/85">
+          <nav
+            aria-label="Workflow sections"
+            className="hidden md:flex w-full px-page-margin py-1.5 items-center gap-1 overflow-x-auto"
           >
-            <summary className="list-none cursor-pointer px-gutter-md py-1.5 flex items-center justify-between gap-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
-              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-left [overflow-wrap:anywhere]">
-                <Icon name={PLACE_ICONS[activePlace]} size="xs" className="text-light-primary dark:text-dark-primary" />
-                <span>
-                  {activePlace === 'record' ? 'Overview' : currentMeta.label}
+            {renderPlaceLink('record')}
+            {groups.map((group) => (
+              <div
+                key={group.label}
+                className="flex items-center gap-1 pl-2.5 ml-1.5 border-l border-light-outline-variant/80 dark:border-dark-outline-variant/80 shrink-0"
+              >
+                <span className="font-label text-label-sm text-light-on-surface-variant/70 dark:text-dark-on-surface-variant/70 px-1 select-none">
+                  {group.label}
                 </span>
-                {currentLine && (
-                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
-                    · {currentLine.text}
+                {group.places.map((p) => renderPlaceLink(p))}
+              </div>
+            ))}
+          </nav>
+
+          {/* Mobile / Narrow navigation */}
+          <div className="md:hidden px-page-margin py-1.5">
+            <details
+              open={narrowNavOpen}
+              onToggle={(e) => setNarrowNavOpen((e.currentTarget as HTMLDetailsElement).open)}
+              className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant"
+            >
+              <summary className="list-none cursor-pointer px-gutter-md py-1.5 flex items-center justify-between gap-gutter-sm font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-left [overflow-wrap:anywhere]">
+                  <Icon name={PLACE_ICONS[activePlace]} size="xs" className="text-light-primary dark:text-dark-primary" />
+                  <span>
+                    {activePlace === 'record' ? 'Overview' : currentMeta.label}
                   </span>
-                )}
-              </span>
-              <Icon
-                name="expand_more"
-                size="sm"
-                className={`transition-transform ${narrowNavOpen ? 'rotate-180' : ''}`}
-              />
-            </summary>
-            <div className="max-h-[50dvh] overflow-y-auto overscroll-contain p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
-              <div className="flex flex-wrap gap-1">{renderPlaceLink('record', true)}</div>
-              {groups.map((group) => (
-                <div key={group.label} className="flex flex-col gap-1.5">
-                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {group.label}
-                  </span>
-                  <div className="flex flex-wrap gap-1">
-                    {group.places.map((p) => renderPlaceLink(p, true))}
+                  {currentLine && (
+                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant font-normal">
+                      · {currentLine.text}
+                    </span>
+                  )}
+                </span>
+                <Icon
+                  name="expand_more"
+                  size="sm"
+                  className={`transition-transform ${narrowNavOpen ? 'rotate-180' : ''}`}
+                />
+              </summary>
+              <div className="max-h-[50dvh] overflow-y-auto overscroll-contain p-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+                <div className="flex flex-wrap gap-1">{renderPlaceLink('record', true)}</div>
+                {groups.map((group) => (
+                  <div key={group.label} className="flex flex-col gap-1.5">
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {group.label}
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {group.places.map((p) => renderPlaceLink(p, true))}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          </details>
+                ))}
+              </div>
+            </details>
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 };

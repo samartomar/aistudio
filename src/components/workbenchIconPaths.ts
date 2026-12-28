@@ -39,16 +39,31 @@ const canonicalEntries = Object.entries(paths).map(([name, path]) => [`wb:${name
 const circle = 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0z';
 const utilityPaths = {
   arrow_back: 'M17 10H3.5 M8.5 5l-5 5 5 5',
+  arrow_up: 'M10 16.5V4 M5.5 8.5 10 4l4.5 4.5',
   assistant_direction: 'M10 2.5 17.5 10 10 17.5 2.5 10z M7 12v-3h6 M11 7l2 2-2 2',
   block: `${circle} M5 5l10 10`,
   check_circle: `${circle} M6.8 10l2.1 2.2 4.3-4.4`,
+  chevron_left: 'M12 5.5 7.5 10l4.5 4.5',
   chevron_right: 'M8 5.5l4.5 4.5L8 14.5',
   close: 'M5 5l10 10 M15 5 5 15',
   commit: 'M2.5 10H7 M13 10h4.5 M13 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0z',
+  compare: 'M3 4.5h14v11H3z M10 4.5v11 M5.5 8h2 M12.5 8h2 M5.5 11.5h2 M12.5 11.5h2',
+  copy: 'M7.5 7.5h8.5v9.5h-8.5z M4 12.5V4h8.5',
   description: 'M5 2.5h6l4 4v11H5z M11 2.5v4h4 M7.5 10h5 M7.5 13h5',
+  download: 'M3.5 13.5v2A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5v-2 M10 3v9.5 M6.2 8.8 10 12.6l3.8-3.8',
   error: `${circle} M10 6.5v4 M10 13.3v.1`,
+  expand_less: 'M5.5 12l4.5-4.5 4.5 4.5',
   expand_more: 'M5.5 8l4.5 4.5L14.5 8',
   help: `${circle} M8 7.6a2 2 0 1 1 3 1.7c-.7.4-1 1-1 1.7 M10 13.4v.1`,
+  info: `${circle} M10 9.2v4.3 M10 6.6v.1`,
+  kind_agent: 'M4 7.5A1.5 1.5 0 0 1 5.5 6h9A1.5 1.5 0 0 1 16 7.5v7A1.5 1.5 0 0 1 14.5 16h-9A1.5 1.5 0 0 1 4 14.5z M10 3v3 M7.8 10.2h.1 M12.2 10.2h.1 M7.5 13h5',
+  kind_ai_setup: 'M3 6h4 M11 6h6 M3 14h8 M15 14h2 M11 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M15 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
+  kind_command: 'M3 4.5h14v11H3z M6.5 8l2.5 2-2.5 2 M10.5 12h3',
+  kind_document: 'M5 2.5h6l4 4v11H5z M11 2.5v4h4 M7.5 10h5 M7.5 13h5',
+  kind_hook: 'M11 2.5 4.8 11h4.7L8.8 17.5 15.2 9h-4.7z',
+  kind_mcp: 'M7 3v4 M13 3v4 M5 7h10v3.2a5 5 0 0 1-10 0V7z M10 15.2v2.3',
+  kind_rule: 'M10 2.5 16.5 5v4.8c0 3.4-2.5 6.1-6.5 7.7-4-1.6-6.5-4.3-6.5-7.7V5z M7.2 10l2 2 3.8-4',
+  kind_skill: 'M10 2.5l1.9 5.6L17.5 10l-5.6 1.9L10 17.5l-1.9-5.6L2.5 10l5.6-1.9z',
   radio_button_unchecked: circle,
   remove: 'M4.5 10h11',
   save: 'M3 3h10.5L17 6.5V17H3z M6 3v4h7V3 M6 17v-6h8v6',
@@ -56,6 +71,7 @@ const utilityPaths = {
   search: 'M13.1 8.4a4.7 4.7 0 1 1-9.4 0 4.7 4.7 0 1 1 9.4 0z M11.7 11.7 16 16',
   sync: 'M16 9a6 6 0 0 0-10.4-3L3.5 8 M3.5 4v4h4 M4 11a6 6 0 0 0 10.4 3l2.1-2 M16.5 16v-4h-4',
   task_alt: 'M16.9 9.2A7 7 0 1 1 13.5 4 M6.8 9.7l2.5 2.5 6.9-6.9',
+  upload: 'M3.5 13.5v2A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5v-2 M10 12.6V3 M6.2 6.8 10 3l3.8 3.8',
   workspaces: 'M12.5 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z M7.5 13.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z M17.5 13.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z',
 };
 
@@ -87,6 +103,7 @@ export const workbenchIconPaths: ReadonlyMap<string, string> = new Map([
   ['arrow_forward', paths['arrow-right']],
   ['visibility', paths.preview],
   ['warning', paths.caution],
+  ['content_copy', utilityPaths.copy],
 
   ...Object.entries(utilityPaths),
 ]);

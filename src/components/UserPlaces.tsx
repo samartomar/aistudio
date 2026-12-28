@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   CatalogItem,
   OwnSourceRecord,
@@ -16,6 +16,7 @@ import {
   downloadJsonFile,
   getActiveUserDraft,
   getAttentionRows,
+  getEffectiveUserItems,
   getMemberConditionText,
   getSelectionCondition,
   isMemberPrepareBlocked,
@@ -26,9 +27,36 @@ import {
   shortHash,
   shortRevision,
 } from '../utils/workbenchLogic';
+import {
+  buildDuplicateTitleCounts,
+  buildFrameworkColorMap,
+  CatalogKind,
+  DEFAULT_FRAMEWORK_COLOR,
+  getItemQualifier,
+  KIND_META,
+  KIND_OPTIONS,
+  resolveFrameworkName,
+} from '../utils/catalogVisuals';
 import { CatalogExplorer } from './CatalogExplorer';
 import { SetupMapCanvas } from './SetupMapCanvas';
-import { FoldRegion, RequiredLabel, StateDot } from './UiPrimitives';
+import {
+  computeFileSha256,
+  validateBatchFolders,
+  validateDeclarationContent,
+  validateOwnSourceLocation,
+  validateRelativePath,
+  validateSha256,
+  validateSourceReference,
+} from '../utils/inputValidation';
+import {
+  FoldRegion,
+  Icon,
+  InfoHint,
+  PageHeader,
+  RequiredLabel,
+  StatusIcon,
+  Tooltip,
+} from './UiPrimitives';
 
 interface UserPlacesProps {
   place: 'team' | 'targets' | 'catalog' | 'own' | 'tool-setup' | 'project' | 'reuse';
@@ -39,6 +67,7 @@ interface UserPlacesProps {
   onUpdateUserDraft: (updater: (d: UserDraft) => UserDraft) => void;
   onUpdateHost: (updater: (h: WorkbenchStore['host']) => WorkbenchStore['host']) => void;
   onImportTeamSelection: (file: File) => void;
+  onDisconnectTeamPolicy?: () => void;
   onImportUserSetup: (file: File) => void;
   onSetProjectWord: (w: ProjectActivityWord) => void;
   onPrepareReview: (clientId: string, recipeOrigin?: string) => void;
@@ -48,6 +77,7 @@ interface UserPlacesProps {
   onRemoveInstalledChange: (id: string) => void;
   onResetCurrentDraft: () => void;
   onNavigate: (place: PlaceId) => void;
+  onInspectEvidence: (itemId: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -60,6 +90,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
   onUpdateUserDraft,
   onUpdateHost,
   onImportTeamSelection,
+  onDisconnectTeamPolicy,
   onImportUserSetup,
   onSetProjectWord,
   onPrepareReview,
@@ -67,8 +98,8 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
   onCancelPreparedReview,
   onTogglePreparedApproval,
   onRemoveInstalledChange,
-  onResetCurrentDraft,
   onNavigate,
+  onInspectEvidence,
   onNotify,
 }) => {
   const role = store.role;
@@ -88,11 +119,22 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         excludedCount: 0,
       };
 
+  const frameworkColors = useMemo(
+    () => buildFrameworkColorMap(staticData.frameworks),
+    [staticData.frameworks]
+  );
+
+  const duplicateTitleCounts = useMemo(
+    () => buildDuplicateTitleCounts(staticData.items),
+    [staticData.items]
+  );
+
   // Interactive local UI state
   const [mapHidden, setMapHidden] = useState(false);
   const [fitResults, setFitResults] = useState<Record<string, string>>({});
   const [expandedBaseLists, setExpandedBaseLists] = useState<Record<string, boolean>>({});
   const [baseMemberSearch, setBaseMemberSearch] = useState<Record<string, string>>({});
+  const [baseMemberKind, setBaseMemberKind] = useState<Record<string, 'all' | CatalogKind>>({});
   const [compareSearch, setCompareSearch] = useState('');
   const [compareItemId, setCompareItemId] = useState(
     staticData.items.find((i) => i.itemId === 'superpowers.skill.brainstorming')?.id ??
@@ -102,7 +144,10 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
 
   // Own material inputs
   const [newFileName, setNewFileName] = useState('');
+  const [newFileDir, setNewFileDir] = useState<string>('.aihq/local/');
   const [newFilePath, setNewFilePath] = useState('');
+  const [newFileSha, setNewFileSha] = useState('');
+  const [fileError, setFileError] = useState<string | null>(null);
   const [srcType, setSrcType] = useState<OwnSourceRecord['sourceType']>('https');
   const [artType, setArtType] = useState<OwnSourceRecord['artifactType']>('skill');
   const [srcLocation, setSrcLocation] = useState('');
@@ -122,12 +167,16 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
   const [useProjectFolder, setUseProjectFolder] = useState(true);
   const [planResult, setPlanResult] = useState<CatalogPlanPreviewResult | null>(null);
   const [batchFolders, setBatchFolders] = useState('/workspace/service-a\n/workspace/service-b');
+  const [batchErrors, setBatchErrors] = useState<string[]>([]);
   const [batchPreview, setBatchPreview] = useState<string | null>(null);
   const [nativeCheckOut, setNativeCheckOut] = useState<string | null>(null);
   const [declarationPreview, setDeclarationPreview] = useState<string | null>(null);
+  const [declarationError, setDeclarationError] = useState<string | null>(null);
 
   const teamFileRef = useRef<HTMLInputElement>(null);
   const setupFileRef = useRef<HTMLInputElement>(null);
+  const userSupportingFileRef = useRef<HTMLInputElement>(null);
+  const declarationFileRef = useRef<HTMLInputElement>(null);
 
   const toggleClient = (clientId: string) => {
     onUpdateUserDraft((d) => {
@@ -170,6 +219,34 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
     });
   };
 
+  const batchBaseItems = (clientId: string, itemIds: string[], action: 'add' | 'remove') => {
+    const idSet = new Set(itemIds);
+    onUpdateUserDraft((d) => {
+      const curr = d.baseItems[clientId] ?? [];
+      if (action === 'remove') {
+        return {
+          ...d,
+          baseItems: {
+            ...d.baseItems,
+            [clientId]: curr.filter((x) => !idSet.has(x)),
+          },
+        };
+      }
+      const existing = new Set(curr);
+      const next = [...curr];
+      for (const id of itemIds) {
+        if (!existing.has(id)) next.push(id);
+      }
+      return {
+        ...d,
+        baseItems: {
+          ...d.baseItems,
+          [clientId]: next,
+        },
+      };
+    });
+  };
+
   const toggleGlobalItem = (itemId: string) => {
     onUpdateUserDraft((d) => {
       const has = d.items.includes(itemId);
@@ -195,16 +272,185 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
     });
   };
 
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      onNotify(`Copied ${label} to clipboard.`);
+    } catch {
+      onNotify(`Copy unavailable in this browser context.`);
+    }
+  };
+
+  const renderInputCard = (item: CatalogItem) => {
+    const km = KIND_META[item.kind];
+    const fwc = frameworkColors.get(item.framework) ?? DEFAULT_FRAMEWORK_COLOR;
+    return (
+      <div
+        key={item.id}
+        className="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3.5 flex flex-col gap-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Icon name={km.icon} size="xs" className={km.colorClass} />
+            <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+              {item.title}
+            </span>
+            <sup className={`font-mono text-[10px] leading-none ${fwc.text}`}>
+              {item.frameworkName}
+            </sup>
+          </div>
+          <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {item.itemId}
+          </span>
+        </div>
+        {item.inputDefinitions?.map((def) => {
+          const value = def.secret
+            ? privateInputs[`${item.id}:${def.name}`] ?? ''
+            : draft.inputValues[item.id]?.[def.name] ?? def.defaultValue ?? '';
+          const destText = def.destinations
+            .map((d) => `${d.path}${d.at ? ` (${d.at})` : ''}`)
+            .join(', ');
+          const trimmedValue = value.trim();
+          const expectsUrl = /(url|endpoint|host|uri)/i.test(`${def.name} ${def.description}`);
+          let urlHint: string | null = null;
+          if (expectsUrl && trimmedValue) {
+            if (/^http:\/\//i.test(trimmedValue)) {
+              urlHint = 'Plain HTTP is discouraged — use https:// when available.';
+            } else if (/^https:\/\//i.test(trimmedValue)) {
+              try {
+                const parsed = new URL(trimmedValue);
+                if (!parsed.hostname.includes('.')) {
+                  urlHint = 'Enter a complete https:// URL with a valid hostname.';
+                }
+              } catch {
+                urlHint = 'Enter a valid https:// URL.';
+              }
+            }
+          }
+          const missingRequired = def.required && !trimmedValue;
+          return (
+            <label key={def.name} className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface">
+                  {def.required ? (
+                    <RequiredLabel complete={Boolean(trimmedValue)}>{def.name}</RequiredLabel>
+                  ) : (
+                    def.name
+                  )}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Tooltip
+                    align="right"
+                    content={
+                      def.secret
+                        ? `Private value: kept in browser memory for this visit only. Never saved to localStorage or exported JSON. Destination: ${destText}`
+                        : `Ordinary value: saved in this browser draft and included in exported setups. Destination: ${destText}`
+                    }
+                  >
+                    <span
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] ${
+                        def.secret
+                          ? 'bg-warning-container/70 text-on-warning-container'
+                          : 'bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                      }`}
+                    >
+                      <Icon name={def.secret ? 'wb:policy' : 'save'} size="xs" />
+                      <span>{def.secret ? 'Private · session only' : 'Ordinary · saved in draft'}</span>
+                    </span>
+                  </Tooltip>
+                  <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    → {destText}
+                  </span>
+                </div>
+              </div>
+              <input
+                type={def.secret ? 'password' : 'text'}
+                value={value}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (def.secret) {
+                    setPrivateInputs((p) => ({ ...p, [`${item.id}:${def.name}`]: v }));
+                  } else {
+                    onUpdateUserDraft((d) => ({
+                      ...d,
+                      inputValues: {
+                        ...d.inputValues,
+                        [item.id]: { ...(d.inputValues[item.id] ?? {}), [def.name]: v },
+                      },
+                    }));
+                  }
+                }}
+                placeholder={def.description}
+                className={`px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border font-body text-body-sm ${
+                  urlHint
+                    ? 'border-warning'
+                    : missingRequired
+                      ? 'border-light-outline dark:border-dark-outline'
+                      : 'border-light-outline dark:border-dark-outline'
+                }`}
+              />
+              {missingRequired && (
+                <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Required before installing {item.title}.
+                </span>
+              )}
+              {urlHint && (
+                <span className="font-body text-label-sm text-warning">{urlHint}</span>
+              )}
+            </label>
+          );
+        })}
+      </div>
+    );
+  };
+
   // =========================================================================
   // PLACE: TEAM POLICY (Enterprise User)
   // =========================================================================
   if (place === 'team') {
     const pub = store.published;
-    const compareItem = staticData.items.find((i) => i.id === compareItemId);
-    const isCompareAllowed = compareItem ? roleData.items.some((i) => i.id === compareItem.id) : false;
+    const compareQuery = compareSearch.trim().toLowerCase();
+    const filteredCompareItems = staticData.items.filter((item) => {
+      if (!compareQuery) return true;
+      return (
+        item.title.toLowerCase().includes(compareQuery) ||
+        item.itemId.toLowerCase().includes(compareQuery) ||
+        item.frameworkName.toLowerCase().includes(compareQuery) ||
+        item.kind.toLowerCase().includes(compareQuery)
+      );
+    });
+    const compareItem =
+      filteredCompareItems.find((i) => i.id === compareItemId) ??
+      filteredCompareItems[0] ??
+      staticData.items.find((i) => i.id === compareItemId) ??
+      null;
+    const isCompareAllowed = compareItem
+      ? roleData.items.some((i) => i.id === compareItem.id)
+      : false;
+
+    const getGoverningReason = (item: CatalogItem): string => {
+      if (!pub) return 'No team selection is open yet.';
+      const sel = pub.selection;
+      const prohibitedFw = sel.rules.find(
+        (r) => r.effect === 'Prohibit' && r.subject === item.frameworkName
+      );
+      if (prohibitedFw) {
+        return `Framework "${item.frameworkName}" is explicitly prohibited by policy rule (${prohibitedFw.scope.toLowerCase()}).`;
+      }
+      if (item.kind === 'mcp' && sel.mcpPermission === 'Prohibit') {
+        return `MCP servers are prohibited by organization MCP permission.`;
+      }
+      if (sel.permittedFrameworks.includes(item.frameworkName)) {
+        return `Whole source "${item.frameworkName}" is permitted in revision ${shortRevision(pub.revision)}.`;
+      }
+      if (sel.items.includes(item.id)) {
+        return `Individually approved in revision ${shortRevision(pub.revision)}.`;
+      }
+      return `Framework "${item.frameworkName}" is not in the permitted sources (${sel.permittedFrameworks.join(', ') || 'none'}) and this item is not individually approved.`;
+    };
 
     return (
-      <div className="flex flex-col gap-gutter-xl">
+      <div className="flex flex-col gap-4 min-w-0">
         <input
           ref={teamFileRef}
           type="file"
@@ -219,27 +465,68 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
           }}
         />
 
-        <header className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
-            Your team’s policy · {roleMeta.label}
-          </span>
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Team policy
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            The organization selection or managed policy your Tools and Catalog choices come from.
-          </p>
-        </header>
+        <PageHeader
+          icon="wb:org"
+          title="Team policy"
+          hint="The organization selection or managed policy that defines which CLI Tools, frameworks, and Catalog items are offered to your setup."
+          status={
+            pub && !(store.host.managedMode && !store.host.managedPolicyRead) ? (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-success-container/70 border border-success/50 font-mono text-label-sm text-on-success-container">
+                <StatusIcon tone="saved" size="xs" />
+                <span>
+                  {pub.selection.organization} · rev {shortRevision(pub.revision)}
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-warning-container/70 border border-warning/50 font-mono text-label-sm text-on-warning-container">
+                <StatusIcon tone="wait" size="xs" />
+                <span>{selectionCond ?? 'No selection open'}</span>
+              </span>
+            )
+          }
+          actions={
+            <>
+              {pub && onDisconnectTeamPolicy && (
+                <button
+                  type="button"
+                  onClick={onDisconnectTeamPolicy}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary cursor-pointer"
+                >
+                  <Icon name="sync" size="xs" />
+                  <span>Change policy source</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => teamFileRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary cursor-pointer"
+              >
+                <Icon name="upload" size="xs" />
+                <span>Open selection JSON</span>
+              </button>
+              {pub && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('targets')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md font-medium hover:opacity-90 cursor-pointer"
+                >
+                  <span>Choose Tools &amp; bases</span>
+                  <Icon name="wb:arrow-right" size="xs" />
+                </button>
+              )}
+            </>
+          }
+        />
 
         {/* Active team selection card */}
         <section
           id="team-selection"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
           {store.host.managedMode && !store.host.managedPolicyRead ? (
-            <div className="rounded-md bg-warning/10 border border-warning/40 p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
-              <div className="flex items-start gap-gutter-sm">
-                <StateDot tone="wait" className="mt-1.5" />
+            <div className="rounded-md bg-warning/10 border border-warning/40 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <StatusIcon tone="wait" size="sm" className="mt-0.5" />
                 <div>
                   <h2 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
                     Team policy not read in this visit
@@ -255,104 +542,94 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                   onUpdateHost((h) => ({ ...h, managedPolicyRead: true }));
                   onNotify('Read managed team policy from GitHub.');
                 }}
-                className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
+                className="px-4 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
               >
                 Read team policy now
               </button>
             </div>
           ) : !pub ? (
-            <div className="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-              <div className="flex items-center gap-gutter-sm">
-                <StateDot tone="empty" />
+            <div className="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <StatusIcon tone="empty" size="sm" />
                 <h2 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
                   No team selection is open in this browser
                 </h2>
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Switch to <strong>Enterprise Admin › Publish</strong> to share or publish a revision, or open an exported selection JSON file here.
+                Connect your organization’s GitHub policy location or open an exported policy JSON file to unlock your setup.
               </p>
-              <div className="flex flex-wrap gap-gutter-sm">
-                <button
-                  type="button"
-                  onClick={() => teamFileRef.current?.click()}
-                  className="px-gutter-md py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
-                >
-                  Open selection JSON file
-                </button>
-              </div>
             </div>
           ) : (
-            <div className="flex flex-col gap-gutter-md">
-              <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-                <div className="flex items-center gap-gutter-sm">
-                  <StateDot tone="saved" />
-                  <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                    {pub.selection.organization} · Revision {shortRevision(pub.revision)}
-                  </h2>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-body text-label-sm font-medium">
-                  {pub.origin === 'github'
-                    ? 'Published on GitHub'
-                    : pub.origin === 'shared locally'
-                      ? 'Shared in this browser'
-                      : 'Opened from file'}
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Source:{' '}
+                  <strong className="text-light-on-surface dark:text-dark-on-surface">
+                    {pub.origin === 'github'
+                      ? 'Published on GitHub'
+                      : pub.origin === 'shared locally'
+                        ? 'Shared in this browser'
+                        : 'Opened from file'}
+                  </strong>{' '}
+                  · {pub.publishedAt}
+                </span>
+                <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {roleData.items.length} offered · {roleData.excludedCount} excluded by policy
                 </span>
               </div>
 
-              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-                <div className="p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div className="p-3 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                   <dt className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Offered CLI targets
                   </dt>
-                  <dd className="font-title text-title-md tabular-nums text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                    {roleData.clients.length}
+                  <dd className="font-title text-title-sm tabular-nums text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {roleData.clients.length} ({roleData.clients.map((c) => c.shortName).join(', ') || 'none'})
                   </dd>
                 </div>
-                <div className="p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="p-3 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                   <dt className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     Permitted whole sources
                   </dt>
-                  <dd className="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                    {pub.selection.permittedFrameworks.length > 0
-                      ? pub.selection.permittedFrameworks.join(', ')
-                      : 'None'}
+                  <dd className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    {pub.selection.permittedFrameworks.length > 0 ? (
+                      pub.selection.permittedFrameworks.map((name) => {
+                        const fwc = frameworkColors.get(name) ?? DEFAULT_FRAMEWORK_COLOR;
+                        return (
+                          <span
+                            key={name}
+                            className={`inline-flex items-center gap-1 font-body text-body-sm font-medium ${fwc.text}`}
+                          >
+                            <span className={`w-2 h-2 rounded-full ${fwc.dot}`} />
+                            <span>{name}</span>
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        None
+                      </span>
+                    )}
                   </dd>
                 </div>
-                <div className="p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="p-3 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                   <dt className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Available / excluded items
+                    Catalog items
                   </dt>
-                  <dd className="font-body text-body-md tabular-nums text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                    {roleData.items.length} offered · {roleData.excludedCount} excluded
+                  <dd className="font-body text-body-sm font-medium tabular-nums text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    {roleData.items.length} of {staticData.items.length} available
                   </dd>
                 </div>
-                <div className="p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="p-3 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
                   <dt className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     MCP &amp; personal files
                   </dt>
-                  <dd className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface mt-0.5">
-                    MCP: {pub.selection.mcpPermission} · Personal:{' '}
-                    {pub.selection.personalFilePermission ? 'Allowed' : 'Restricted'}
+                  <dd className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface mt-0.5">
+                    MCP: <strong>{pub.selection.mcpPermission}</strong> · Personal:{' '}
+                    <strong>{pub.selection.personalFilePermission ? 'Allowed' : 'Restricted'}</strong>
                   </dd>
                 </div>
               </dl>
-
-              <div className="flex flex-wrap items-center gap-gutter-sm pt-gutter-sm">
-                <button
-                  type="button"
-                  onClick={() => teamFileRef.current?.click()}
-                  className="px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
-                >
-                  Open another selection JSON
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('targets')}
-                  className="px-gutter-md py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
-                >
-                  Choose Tools and bases
-                </button>
-              </div>
             </div>
           )}
         </section>
@@ -360,67 +637,112 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         {/* Why a choice is allowed or refused */}
         <section
           id="team-compare"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Why a choice is allowed or refused
-          </h2>
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            <input
-              type="search"
-              value={compareSearch}
-              onChange={(e) => setCompareSearch(e.target.value)}
-              placeholder="Filter 990 Catalog items…"
-              className="px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Why a choice is allowed or refused
+            </h2>
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              Showing {Math.min(60, filteredCompareItems.length)} of {filteredCompareItems.length} matches
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex items-center">
+              <Icon
+                name="search"
+                size="xs"
+                className="text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 pointer-events-none"
+              />
+              <input
+                type="search"
+                value={compareSearch}
+                onChange={(e) => setCompareSearch(e.target.value)}
+                placeholder={`Filter ${staticData.items.length} Catalog items…`}
+                className="w-56 pl-8 pr-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+              />
+            </div>
             <select
-              value={compareItemId}
+              aria-label="Inspect Catalog item policy decision"
+              value={compareItem?.id ?? ''}
               onChange={(e) => setCompareItemId(e.target.value)}
-              className="px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface max-w-full"
+              className="flex-1 min-w-[240px] max-w-md px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
             >
-              {staticData.items
-                .filter((item) => {
-                  const q = compareSearch.trim().toLowerCase();
-                  return (
-                    !q ||
-                    item.title.toLowerCase().includes(q) ||
-                    item.itemId.toLowerCase().includes(q) ||
-                    item.frameworkName.toLowerCase().includes(q)
-                  );
-                })
-                .slice(0, 60)
-                .map((item) => (
+              {filteredCompareItems.slice(0, 60).map((item) => {
+                const q = getItemQualifier(item, duplicateTitleCounts);
+                return (
                   <option key={item.id} value={item.id}>
-                    {item.title} ({item.frameworkName})
+                    [{item.kind}] {item.title}
+                    {q ? ` / ${q.label}` : ''} ({item.frameworkName})
                   </option>
-                ))}
+                );
+              })}
             </select>
-            {compareItem && (
-              <span
-                className={`px-gutter-md py-1.5 rounded-md font-body text-body-sm border ${
+          </div>
+
+          {compareItem && (() => {
+            const km = KIND_META[compareItem.kind];
+            const fwc = frameworkColors.get(compareItem.framework) ?? DEFAULT_FRAMEWORK_COLOR;
+            const qual = getItemQualifier(compareItem, duplicateTitleCounts);
+            return (
+              <div
+                className={`p-3 rounded-md border flex flex-wrap items-center justify-between gap-3 ${
                   !pub
-                    ? 'border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                    ? 'bg-light-surface-container dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant'
                     : isCompareAllowed
-                      ? 'bg-success-container/40 border-success/40 text-light-on-surface dark:text-dark-on-surface'
-                      : 'bg-warning/10 border-warning/40 text-warning'
+                      ? 'bg-success-container/35 border-success/50'
+                      : 'bg-warning/10 border-warning/40'
                 }`}
               >
-                {!pub
-                  ? 'No team selection open yet.'
-                  : isCompareAllowed
-                    ? `Allowed: "${compareItem.title}" is permitted under ${compareItem.frameworkName} in revision ${shortRevision(pub.revision)}.`
-                    : `Refused: "${compareItem.title}" (${compareItem.frameworkName}) is not permitted by revision ${shortRevision(pub.revision)}.`}
-              </span>
-            )}
-          </div>
+                <div className="flex flex-col gap-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusIcon
+                      tone={!pub ? 'empty' : isCompareAllowed ? 'saved' : 'attention'}
+                      size="xs"
+                    />
+                    <span className="font-label text-label-sm font-semibold uppercase tracking-wide">
+                      {!pub ? 'Waiting' : isCompareAllowed ? 'Allowed' : 'Refused'}
+                    </span>
+                    <span>·</span>
+                    <Icon name={km.icon} size="xs" className={km.colorClass} />
+                    <span className="font-body text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface">
+                      {compareItem.title}
+                    </span>
+                    {qual && (
+                      <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        / {qual.label}
+                      </span>
+                    )}
+                    <sup className={`font-mono text-[10px] leading-none ${fwc.text}`}>
+                      {compareItem.frameworkName}
+                    </sup>
+                  </div>
+                  <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {getGoverningReason(compareItem)}
+                  </p>
+                </div>
+                {isCompareAllowed && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('catalog')}
+                    className="px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-label text-label-sm text-light-primary dark:text-dark-primary hover:border-light-primary cursor-pointer shrink-0"
+                  >
+                    Open in Catalog
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </section>
 
         <FoldRegion
           id="team-inputs"
           title="Inputs this policy uses"
           subtitle="Published rules and pinned version set read from the team selection."
+          icon="wb:policy"
         >
-          <pre className="p-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant overflow-x-auto">
+          <pre className="p-3 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant overflow-x-auto max-h-72">
             {JSON.stringify(pub ?? { status: 'no_team_selection_open' }, null, 2)}
           </pre>
         </FoldRegion>
@@ -435,20 +757,34 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
     const validClients = draft.clients.filter((id) => roleData.clients.some((c) => c.id === id));
 
     return (
-      <div className="flex flex-col gap-gutter-xl">
-        <header className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
-            Choose your setup · {roleMeta.label}
-          </span>
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Tools and bases
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {isEnterprise
-              ? `Offered Tools from your team selection: ${roleData.clients.length > 0 ? roleData.clients.map((c) => c.name).join(', ') : 'Waiting on team selection'}.`
-              : 'Pick your CLI Tools, choose a base framework for each, or explore items on the Setup Map.'}
-          </p>
-        </header>
+      <div className="flex flex-col gap-4 min-w-0">
+        <PageHeader
+          icon="wb:clients"
+          title="Tools and bases"
+          hint={
+            isEnterprise
+              ? 'Select from the CLI targets offered by your team policy, choose a base framework for each, and fine-tune included base members.'
+              : 'Pick your CLI Tools, choose a base framework for each, or explore items visually on the Setup Map.'
+          }
+          status={
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              {validClients.length} CLI{validClients.length === 1 ? '' : 's'} chosen ·{' '}
+              {draft.scope === 'project' ? `project (${store.host.projectFolder})` : 'user scope'}
+            </span>
+          }
+          actions={
+            !isEnterprise ? (
+              <button
+                type="button"
+                onClick={() => setMapHidden((h) => !h)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary dark:hover:border-dark-primary cursor-pointer"
+              >
+                <Icon name="workspaces" size="xs" />
+                <span>{mapHidden ? 'Show Setup Map' : 'Hide Setup Map'}</span>
+              </button>
+            ) : undefined
+          }
+        />
 
         {/* Individual User Interactive Setup Map */}
         {!isEnterprise && !mapHidden && (
@@ -457,25 +793,18 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
             staticData={staticData}
             onToggleBaseItem={toggleBaseItem}
             onToggleGlobalItem={toggleGlobalItem}
-            onSkipMap={() => setMapHidden(true)}
+            onInspectEvidence={onInspectEvidence}
+            onOpenCatalog={() => onNavigate('catalog')}
           />
-        )}
-        {!isEnterprise && mapHidden && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setMapHidden(false)}
-              className="px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
-            >
-              Show interactive Setup Map
-            </button>
-          </div>
         )}
 
         {/* Attention rows for Targets */}
         {attentionRows.filter((r) => r.place === 'targets').length > 0 && (
-          <div className="rounded-lg bg-warning/10 border border-warning/40 p-gutter-lg flex flex-col gap-gutter-sm">
-            <h2 className="font-title text-title-sm text-warning">Choices needing attention</h2>
+          <div className="rounded-lg bg-warning/10 border border-warning/40 px-4 py-3 flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <StatusIcon tone="attention" size="xs" />
+              <h2 className="font-title text-title-sm text-warning">Choices needing attention</h2>
+            </div>
             {attentionRows
               .filter((r) => r.place === 'targets')
               .map((row) => (
@@ -489,20 +818,20 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         {/* Choose CLI targets & Scope */}
         <section
           id="targets-choose"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               <RequiredLabel complete={validClients.length > 0}>Choose CLI targets</RequiredLabel>
             </h2>
-            <div className="flex items-center gap-gutter-sm">
+            <div className="flex items-center gap-2">
               <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Scope:
               </span>
               <div className="inline-flex rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high p-0.5 border border-light-outline-variant dark:border-dark-outline-variant">
                 {(
                   [
-                    ['project', `Project folder (${store.host.projectFolder})`],
+                    ['project', `Project (${store.host.projectFolder})`],
                     ['user', 'User · across projects'],
                   ] as const
                 ).map(([val, label]) => (
@@ -510,7 +839,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                     key={val}
                     type="button"
                     onClick={() => onUpdateUserDraft((d) => ({ ...d, scope: val }))}
-                    className={`px-gutter-md py-1 rounded font-body text-label-sm cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 rounded font-body text-label-sm cursor-pointer transition-colors ${
                       draft.scope === val
                         ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-medium'
                         : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -524,17 +853,17 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
           </div>
 
           {selectionCond ? (
-            <p className="font-body text-body-md text-warning">
+            <p className="font-body text-body-sm text-warning">
               Waiting: {selectionCond}. Open Team policy to load offered CLI targets.
             </p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {roleData.clients.map((cli) => {
                 const checked = draft.clients.includes(cli.id);
                 return (
                   <label
                     key={cli.id}
-                    className={`flex items-start gap-gutter-sm p-gutter-md rounded-md border cursor-pointer transition-colors ${
+                    className={`flex items-start gap-2.5 p-3 rounded-md border cursor-pointer transition-colors ${
                       checked
                         ? 'bg-light-primary-container/50 dark:bg-dark-secondary-container/60 border-light-primary dark:border-dark-primary'
                         : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-light-outline-variant dark:border-dark-outline-variant hover:border-light-outline dark:hover:border-dark-outline'
@@ -546,23 +875,30 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                       onChange={() => toggleClient(cli.id)}
                       className="mt-1 accent-light-primary dark:accent-dark-primary cursor-pointer"
                     />
-                    <div className="flex flex-col">
-                      <span className="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">
-                        {cli.name}
-                      </span>
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-body text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface truncate">
+                          {cli.name}
+                        </span>
+                        {cli.catalogProfileSupported ? (
+                          <span className="inline-flex items-center gap-0.5 font-mono text-[11px] text-success shrink-0">
+                            <Icon name="check_circle" size="xs" />
+                            <span>v{cli.profileVersion ?? 1}</span>
+                          </span>
+                        ) : (
+                          <Tooltip
+                            align="right"
+                            content="Core registry target only — no pinned Catalog profile in WS2 r8. Policy preview and Catalog plan refuse this target with HTTP 422."
+                          >
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-warning-container/70 text-on-warning-container font-mono text-[11px] shrink-0">
+                              <Icon name="warning" size="xs" />
+                              <span>HTTP 422</span>
+                            </span>
+                          </Tooltip>
+                        )}
+                      </div>
                       <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                         {cli.id} · {cli.configDir}
-                      </span>
-                      <span
-                        className={`font-body text-label-sm mt-0.5 ${
-                          cli.catalogProfileSupported
-                            ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant'
-                            : 'text-warning font-medium'
-                        }`}
-                      >
-                        {cli.catalogProfileSupported
-                          ? `Catalog profile v${cli.profileVersion ?? 1}`
-                          : 'Core registry only · no Catalog profile'}
                       </span>
                     </div>
                   </label>
@@ -574,11 +910,11 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
 
         {/* Per-Tool Framework Cards */}
         {validClients.length > 0 && (
-          <section id="targets-bases" className="flex flex-col gap-gutter-md">
+          <section id="targets-bases" className="scroll-mt-32 flex flex-col gap-3">
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               Base framework per Tool
             </h2>
-            <div className="grid grid-cols-1 gap-gutter-md">
+            <div className="grid grid-cols-1 gap-3">
               {validClients.map((clientId) => {
                 const cli = staticData.clients.find((c) => c.id === clientId);
                 if (!cli) return null;
@@ -592,47 +928,64 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                 const activeBaseItems = draft.baseItems[clientId] ?? [];
                 const showAllBaseMembers = Boolean(expandedBaseLists[clientId]);
                 const baseQuery = (baseMemberSearch[clientId] ?? '').trim().toLowerCase();
-                const filteredFwItems = baseQuery
-                  ? fwItems.filter(
-                      (i) =>
-                        i.title.toLowerCase().includes(baseQuery) ||
-                        i.itemId.toLowerCase().includes(baseQuery) ||
-                        i.kind.toLowerCase().includes(baseQuery)
-                    )
-                  : fwItems;
+                const kindFilter = baseMemberKind[clientId] ?? 'all';
+
+                const presentKinds = KIND_OPTIONS.filter(
+                  (opt) => opt.id === 'all' || fwItems.some((i) => i.kind === opt.id)
+                );
+
+                const filteredFwItems = fwItems.filter((i) => {
+                  if (kindFilter !== 'all' && i.kind !== kindFilter) return false;
+                  if (!baseQuery) return true;
+                  return (
+                    i.title.toLowerCase().includes(baseQuery) ||
+                    i.itemId.toLowerCase().includes(baseQuery) ||
+                    i.kind.toLowerCase().includes(baseQuery)
+                  );
+                });
                 const displayedFwItems = showAllBaseMembers
                   ? filteredFwItems
                   : filteredFwItems.slice(0, 24);
 
+                const allFilteredChecked =
+                  filteredFwItems.length > 0 &&
+                  filteredFwItems.every((i) => activeBaseItems.includes(i.id));
+
                 return (
                   <div
                     key={clientId}
-                    className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+                    className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-                      <div>
-                        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                          {cli.name} framework
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Icon name="wb:clients" size="xs" className="text-light-primary dark:text-dark-primary" />
+                        <h3 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                          {cli.name}
                         </h3>
                         {sameBasePeers.length > 0 && (
-                          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                            Same base as {sameBasePeers.join(', ')}
-                          </p>
+                          <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            · same base as {sameBasePeers.join(', ')}
+                          </span>
                         )}
                       </div>
-                      <div className="min-w-0 max-w-full flex flex-wrap items-center gap-gutter-sm">
+                      <div className="min-w-0 max-w-full flex flex-wrap items-center gap-2">
                         <select
                           aria-label={`${cli.name} framework`}
                           value={currentBase}
                           onChange={(e) => setClientBase(clientId, e.target.value)}
-                          className="px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                          className="px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
                         >
                           <option value="">Choose later (no base yet)</option>
-                          {roleData.frameworks.map((fw) => (
-                            <option key={fw.id} value={fw.id}>
-                              {fw.name} (v{fw.version} · {fw.itemCount} items)
-                            </option>
-                          ))}
+                          {roleData.frameworks.map((fw) => {
+                            const offeredCount = roleData.items.filter(
+                              (i) => i.framework === fw.id
+                            ).length;
+                            return (
+                              <option key={fw.id} value={fw.id}>
+                                {fw.name} (v{fw.version} · {offeredCount} items)
+                              </option>
+                            );
+                          })}
                         </select>
                         <button
                           type="button"
@@ -654,28 +1007,49 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                                 : `Choose a base framework for ${cli.name} to check compatibility.`,
                             }));
                           }}
-                          className="px-gutter-md py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
+                          className="px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
                         >
-                          Check framework fit for {cli.name}
+                          Check fit
                         </button>
                       </div>
                     </div>
 
                     {fitResults[clientId] && (
-                      <p className="font-mono text-body-sm text-light-primary dark:text-dark-primary">
+                      <p className="font-mono text-label-sm text-light-primary dark:text-dark-primary">
                         {fitResults[clientId]}
                       </p>
                     )}
 
                     {fwItems.length > 0 && (
-                      <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
-                        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                          <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                            Base members ({activeBaseItems.length}/{fwItems.length} included
-                            {baseQuery ? ` · ${filteredFwItems.length} matching` : ''})
-                          </span>
-                          <div className="flex flex-wrap items-center gap-gutter-sm">
-                            {fwItems.length > 12 && (
+                      <div className="flex flex-col gap-2.5 pt-2.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                              Base members ({activeBaseItems.length}/{fwItems.length} included
+                              {baseQuery || kindFilter !== 'all'
+                                ? ` · ${filteredFwItems.length} shown`
+                                : ''}
+                              )
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                batchBaseItems(
+                                  clientId,
+                                  filteredFwItems.map((i) => i.id),
+                                  allFilteredChecked ? 'remove' : 'add'
+                                )
+                              }
+                              className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+                            >
+                              {allFilteredChecked
+                                ? `Clear shown (${filteredFwItems.length})`
+                                : `Select shown (${filteredFwItems.length})`}
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {fwItems.length > 10 && (
                               <input
                                 type="search"
                                 value={baseMemberSearch[clientId] ?? ''}
@@ -686,7 +1060,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                                   }))
                                 }
                                 placeholder={`Filter ${fwItems.length} base members…`}
-                                className="px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+                                className="w-48 px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
                               />
                             )}
                             {filteredFwItems.length > 24 && (
@@ -707,24 +1081,94 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                             )}
                           </div>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs max-h-72 overflow-y-auto pr-1">
+
+                        {/* Kind filter bar when framework has multiple kinds */}
+                        {presentKinds.length > 2 && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {presentKinds.map((opt) => {
+                              const active = kindFilter === opt.id;
+                              const km = opt.id === 'all' ? null : KIND_META[opt.id];
+                              const count =
+                                opt.id === 'all'
+                                  ? fwItems.length
+                                  : fwItems.filter((i) => i.kind === opt.id).length;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setBaseMemberKind((prev) => ({
+                                      ...prev,
+                                      [clientId]: opt.id,
+                                    }))
+                                  }
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-label text-[11px] transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-light-primary-container dark:bg-dark-secondary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-surface font-medium'
+                                      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant'
+                                  }`}
+                                >
+                                  {km && <Icon name={km.icon} size="xs" className={km.colorClass} />}
+                                  <span>{opt.label}</span>
+                                  <span className="font-mono opacity-75">{count}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1 max-h-64 overflow-y-auto pr-1">
                           {displayedFwItems.map((item) => {
                             const checked = activeBaseItems.includes(item.id);
+                            const isGlobal = draft.items.includes(item.id);
+                            const isStopScan = item.scanEvidenceCaptured && item.scanStatus === 'stop';
+                            const km = KIND_META[item.kind];
+                            const qual = getItemQualifier(item, duplicateTitleCounts);
                             return (
-                              <label
+                              <div
                                 key={item.id}
-                                className="flex items-center gap-gutter-sm py-1 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer"
+                                className="flex items-center justify-between gap-1.5 py-1 min-w-0"
                               >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleBaseItem(clientId, item.id)}
-                                />
-                                <span className="truncate">{item.title}</span>
-                                <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
-                                  ({item.kind})
-                                </span>
-                              </label>
+                                <label className="flex items-center gap-1.5 font-body text-body-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer min-w-0 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleBaseItem(clientId, item.id)}
+                                    className="shrink-0 accent-light-primary dark:accent-dark-primary cursor-pointer"
+                                  />
+                                  <Icon name={km.icon} size="xs" className={`${km.colorClass} shrink-0`} />
+                                  <span className="truncate">{item.title}</span>
+                                  {qual && (
+                                    <span className="font-mono text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                                      / {qual.label}
+                                    </span>
+                                  )}
+                                </label>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {isGlobal && (
+                                    <Tooltip content="Also added globally for every Tool in Catalog.">
+                                      <span className="font-mono text-[10px] text-light-primary dark:text-dark-primary">
+                                        global
+                                      </span>
+                                    </Tooltip>
+                                  )}
+                                  {isStopScan && (
+                                    <Tooltip
+                                      align="right"
+                                      content={`Captured Scan verdict: ${PINNED_WS2_R8.scanEvidence.assessment.summary.label} (score ${PINNED_WS2_R8.scanEvidence.assessment.summary.score}). Click to inspect findings.`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() => onInspectEvidence(item.id)}
+                                        aria-label={`Inspect Scan findings for ${item.title}`}
+                                        className="inline-flex items-center text-light-error dark:text-dark-error hover:opacity-80 cursor-pointer"
+                                      >
+                                        <Icon name="wb:stop" size="xs" />
+                                      </button>
+                                    </Tooltip>
+                                  )}
+                                </div>
+                              </div>
                             );
                           })}
                         </div>
@@ -747,15 +1191,30 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
     const outOfPolicyItems = draft.items.filter(
       (id) => !roleData.items.some((allowed) => allowed.id === id)
     );
+    const baseItemIds = [
+      ...new Set(draft.clients.flatMap((cid) => draft.baseItems[cid] ?? [])),
+    ];
 
     return (
       <CatalogExplorer
         mode="user"
+        persona={isEnterprise ? 'enterprise' : 'individual'}
         roleLabel={roleMeta.label}
         frameworks={roleData.frameworks}
         items={roleData.items}
         allStaticData={staticData}
         selectedItemIds={draft.items}
+        selectedClientIds={draft.clients}
+        baseItemIds={baseItemIds}
+        governingRevision={
+          isEnterprise && store.published
+            ? {
+                organization: store.published.selection.organization,
+                revision: store.published.revision,
+                origin: store.published.origin,
+              }
+            : null
+        }
         onToggleItem={toggleGlobalItem}
         onBatchSelectItems={batchGlobalItems}
         excludedCount={isEnterprise && store.published ? roleData.excludedCount : 0}
@@ -763,6 +1222,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         outOfPolicyItemIds={outOfPolicyItems}
         defaultCliId={draft.clients[0] ?? roleData.clients[0]?.id ?? 'claude-code'}
         onNavigate={onNavigate}
+        onInspectEvidence={onInspectEvidence}
         onNotify={onNotify}
       />
     );
@@ -772,36 +1232,93 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
   // PLACE: YOUR OWN MATERIAL
   // =========================================================================
   if (place === 'own') {
+    const sourceRefCheck = validateSourceReference(draft.source);
+    const locationTrimmed = srcLocation.trim();
+    const locationCheck = locationTrimmed
+      ? validateOwnSourceLocation(srcType, locationTrimmed)
+      : { ok: true };
+    const liveLocationWarn = !locationCheck.ok ? locationCheck.error ?? null : null;
+
+    const shaTrimmed = srcSha.trim();
+    const shaCheck = shaTrimmed ? validateSha256(shaTrimmed, false) : { ok: true, value: '' };
+    const liveShaWarn = !shaCheck.ok ? shaCheck.error ?? null : null;
+
+    const handlePickLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      setNewFileName(f.name);
+      if (newFileDir === '__custom__') {
+        setNewFilePath(`.aihq/local/${f.name}`);
+      }
+      setFileError(null);
+      const digest = await computeFileSha256(f);
+      if (digest) {
+        setNewFileSha(digest);
+        onNotify(`Selected ${f.name} · computed SHA-256 ${shortHash(digest, 12)}.`);
+      } else {
+        setNewFileSha('');
+        onNotify(`Selected ${f.name}.`);
+      }
+    };
+
     const handleAddFile = () => {
-      if (!newFileName.trim()) return;
+      const trimmedName = newFileName.trim();
+      if (!trimmedName) {
+        setFileError('Choose a local file or enter a file name.');
+        return;
+      }
+      const rawPath =
+        newFileDir === '__custom__'
+          ? newFilePath.trim() || `.aihq/local/${trimmedName}`
+          : `${newFileDir}${trimmedName}`;
+      const pathCheck = validateRelativePath(rawPath, true);
+      if (!pathCheck.ok || !pathCheck.value) {
+        setFileError(pathCheck.error ?? 'Enter a valid relative workspace path.');
+        return;
+      }
+      if (draft.files.some((f) => f.path.toLowerCase() === pathCheck.value!.toLowerCase())) {
+        setFileError(`A file at "${pathCheck.value}" is already recorded.`);
+        return;
+      }
+      setFileError(null);
       onUpdateUserDraft((d) => ({
         ...d,
         files: [
           ...d.files,
           {
             id: `ufile-${Date.now()}`,
-            name: newFileName.trim(),
-            path: newFilePath.trim() || `.aihq/local/${newFileName.trim()}`,
+            name: trimmedName,
+            path: pathCheck.value!,
             sharedWithMembers: false,
           },
         ],
       }));
       setNewFileName('');
       setNewFilePath('');
-      onNotify('Recorded personal file in setup draft.');
+      setNewFileSha('');
+      onNotify(`Recorded personal file "${trimmedName}" in setup draft.`);
     };
 
     const handleAddSource = () => {
-      if (!srcLocation.trim()) {
-        setSrcError('Enter a source location.');
+      const check = validateOwnSourceLocation(srcType, srcLocation);
+      if (!check.ok || !check.value) {
+        setSrcError(check.error ?? 'Enter a valid source location.');
         return;
       }
-      if (srcType === 'https' && !/^https:\/\/.+/.test(srcLocation.trim())) {
-        setSrcError('HTTPS sources must begin with https://');
+      const digestCheck = validateSha256(srcSha, false);
+      if (!digestCheck.ok) {
+        setSrcError(digestCheck.error ?? 'Invalid SHA-256 digest.');
         return;
       }
-      if (srcSha.trim() && !/^[a-fA-F0-9]{16,64}$/.test(srcSha.trim())) {
-        setSrcError('SHA-256 digest must be hexadecimal.');
+      if (
+        draft.ownSources.some(
+          (s) =>
+            s.sourceType === srcType &&
+            s.location.toLowerCase() === check.value!.toLowerCase()
+        )
+      ) {
+        setSrcError(`This ${srcType.toUpperCase()} source is already recorded.`);
         return;
       }
       setSrcError(null);
@@ -812,9 +1329,9 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
             id: `usrc-${Date.now()}`,
             sourceType: srcType,
             artifactType: artType,
-            location: srcLocation.trim(),
-            sha256: srcSha.trim() || 'unpinned-digest',
-            status: srcSha.trim() ? 'Digest recorded' : 'Location recorded',
+            location: check.value!,
+            sha256: digestCheck.value || 'unpinned-digest',
+            status: digestCheck.value ? 'Digest recorded' : 'Location recorded',
           },
           ...d.ownSources,
         ],
@@ -825,108 +1342,172 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
     };
 
     return (
-      <div className="flex flex-col gap-gutter-xl">
-        <header className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
-            Choose your setup · {roleMeta.label}
-          </span>
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Your own material
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Sources and local files you bring alongside the Catalog.
-          </p>
-        </header>
-
-        <section
-          id="user-own-summary"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md"
-        >
-          <div>
-            <h2 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
-              What you have recorded
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {plural(draft.ownSources.length, 'recorded source', 'recorded sources')} ·{' '}
+      <div className="flex flex-col gap-4 min-w-0">
+        <PageHeader
+          icon="wb:byo"
+          title="Your own material"
+          hint="Record external HTTPS, OCI, or PyPI artifacts and local workspace files you bring alongside the Catalog."
+          status={
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              {plural(draft.ownSources.length, 'source', 'sources')} ·{' '}
               {plural(draft.files.length, 'file', 'files')}
-            </p>
-          </div>
-          {!isEnterprise && (
-            <button
-              type="button"
-              onClick={() => onNavigate('project')}
-              className="font-body text-label-md text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
-            >
-              Inspect Preview and install › Installed now
-            </button>
-          )}
-        </section>
+            </span>
+          }
+          actions={
+            !isEnterprise ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('project')}
+                className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+              >
+                <span>Inspect Installed now</span>
+                <Icon name="wb:arrow-right" size="xs" />
+              </button>
+            ) : undefined
+          }
+        />
 
         <section
           id="user-own-files"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Source reference &amp; files
-          </h2>
-          <label className="flex flex-col gap-gutter-xs max-w-xl">
-            <span className="font-body text-label-md font-medium">Personal source reference</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+              Source reference &amp; files
+            </h2>
+            <input
+              ref={userSupportingFileRef}
+              type="file"
+              onChange={handlePickLocalFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => userSupportingFileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-body text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
+            >
+              <Icon name="upload" size="xs" />
+              <span>Browse local file</span>
+            </button>
+          </div>
+          <label className="flex flex-col gap-1 max-w-xl">
+            <span className="font-body text-label-sm font-medium">Personal source reference</span>
             <input
               type="text"
               value={draft.source}
               onChange={(e) => onUpdateUserDraft((d) => ({ ...d, source: e.target.value }))}
-              placeholder="e.g., ../my-local-skills"
-              className="px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface"
+              placeholder="e.g., ../my-local-skills or https://github.com/me/my-skills"
+              className={`px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface ${
+                !sourceRefCheck.ok
+                  ? 'border-light-error dark:border-dark-error'
+                  : 'border-light-outline dark:border-dark-outline'
+              }`}
             />
+            {!sourceRefCheck.ok && (
+              <span className="font-body text-label-sm text-light-error dark:text-dark-error">
+                {sourceRefCheck.error}
+              </span>
+            )}
           </label>
 
-          <div className="flex flex-wrap items-end gap-gutter-sm">
-            <label className="flex flex-col gap-gutter-xs flex-1 min-w-[180px]">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1 flex-1 min-w-[180px]">
               <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 File name
               </span>
               <input
                 type="text"
                 value={newFileName}
-                onChange={(e) => setNewFileName(e.target.value)}
+                onChange={(e) => {
+                  setNewFileName(e.target.value);
+                  setFileError(null);
+                }}
                 placeholder="project-notes.md"
-                className="px-gutter-md py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
+                className="px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
               />
             </label>
-            <label className="flex flex-col gap-gutter-xs flex-1 min-w-[200px]">
+            <label className="flex flex-col gap-1 min-w-[180px]">
               <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Relative path
+                Target folder
               </span>
-              <input
-                type="text"
-                value={newFilePath}
-                onChange={(e) => setNewFilePath(e.target.value)}
-                placeholder=".aihq/local/project-notes.md"
-                className="px-gutter-md py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
-              />
+              <select
+                value={newFileDir}
+                onChange={(e) => {
+                  setNewFileDir(e.target.value);
+                  setFileError(null);
+                }}
+                className="px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
+              >
+                <option value=".aihq/local/">.aihq/local/</option>
+                <option value=".aihq/files/">.aihq/files/</option>
+                <option value=".claude/">.claude/</option>
+                <option value=".codex/">.codex/</option>
+                <option value="docs/">docs/</option>
+                <option value="__custom__">Custom relative path…</option>
+              </select>
             </label>
+            {newFileDir === '__custom__' && (
+              <label className="flex flex-col gap-1 flex-1 min-w-[200px]">
+                <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Custom relative path
+                </span>
+                <input
+                  type="text"
+                  value={newFilePath}
+                  onChange={(e) => {
+                    setNewFilePath(e.target.value);
+                    setFileError(null);
+                  }}
+                  placeholder=".aihq/local/project-notes.md"
+                  className="px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
+                />
+              </label>
+            )}
             <button
               type="button"
               onClick={handleAddFile}
-              className="px-gutter-md py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium cursor-pointer"
+              className="px-3.5 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
             >
               Add file
             </button>
           </div>
+          {newFileSha && (
+            <div className="flex flex-wrap items-center gap-2 font-mono text-label-sm text-success">
+              <span>Computed SHA-256: {shortHash(newFileSha, 16)}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSrcSha(newFileSha);
+                  onNotify('Copied file SHA-256 digest into Recorded sources.');
+                }}
+                className="font-body text-label-sm text-light-primary dark:text-dark-primary hover:underline cursor-pointer"
+              >
+                Use digest below
+              </button>
+            </div>
+          )}
+          {fileError && (
+            <p className="font-body text-body-sm text-light-error dark:text-dark-error">
+              {fileError}
+            </p>
+          )}
 
           {draft.files.length > 0 && (
-            <ul className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+            <ul className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
               {draft.files.map((f) => (
-                <li key={f.id} className="py-2 flex items-center justify-between gap-gutter-sm">
-                  <span className="font-mono text-body-sm">
-                    {f.name} ({f.path})
+                <li key={f.id} className="py-2 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-body-sm min-w-0">
+                    <Icon name="kind_document" size="xs" className="text-cyan-600 dark:text-cyan-400 shrink-0" />
+                    <span className="truncate">
+                      {f.name} ({f.path})
+                    </span>
                   </span>
                   <button
                     type="button"
                     onClick={() =>
                       onUpdateUserDraft((d) => ({ ...d, files: d.files.filter((x) => x.id !== f.id) }))
                     }
-                    className="font-body text-label-sm text-light-error dark:text-dark-error hover:underline cursor-pointer"
+                    className="font-body text-label-sm text-light-error dark:text-dark-error hover:underline cursor-pointer shrink-0"
                   >
                     Remove
                   </button>
@@ -938,16 +1519,19 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
 
         <section
           id="user-own-sources"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
             Recorded sources
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <select
               value={srcType}
-              onChange={(e) => setSrcType(e.target.value as OwnSourceRecord['sourceType'])}
-              className="px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
+              onChange={(e) => {
+                setSrcType(e.target.value as OwnSourceRecord['sourceType']);
+                setSrcError(null);
+              }}
+              className="px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
             >
               <option value="https">HTTPS artifact</option>
               <option value="oci">OCI reference</option>
@@ -957,7 +1541,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
             <select
               value={artType}
               onChange={(e) => setArtType(e.target.value as OwnSourceRecord['artifactType'])}
-              className="px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
+              className="px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
             >
               <option value="skill">Skill</option>
               <option value="agent">Agent</option>
@@ -965,67 +1549,130 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
               <option value="mcp">MCP</option>
               <option value="document">Document</option>
             </select>
-            <input
-              type="text"
-              value={srcLocation}
-              onChange={(e) => {
-                setSrcLocation(e.target.value);
-                setSrcError(null);
-              }}
-              placeholder="https://example.com/my-skill.tar.gz"
-              className="md:col-span-2 px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
-            />
-            <input
-              type="text"
-              value={srcSha}
-              onChange={(e) => setSrcSha(e.target.value)}
-              placeholder="Optional SHA-256 hex digest"
-              className="md:col-span-2 px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
-            />
+            <div className="md:col-span-2 flex flex-col gap-0.5">
+              <input
+                type="text"
+                value={srcLocation}
+                onChange={(e) => {
+                  setSrcLocation(e.target.value);
+                  setSrcError(null);
+                }}
+                placeholder={
+                  srcType === 'oci'
+                    ? 'ghcr.io/org/my-skill:v1.0.0'
+                    : srcType === 'pypi'
+                      ? 'my-mcp-server==1.2.0'
+                      : srcType === 'classify'
+                        ? 'custom-registry/internal-pack:v1'
+                        : 'https://example.com/my-skill.tar.gz'
+                }
+                className={`w-full px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border font-mono text-body-sm ${
+                  liveLocationWarn
+                    ? 'border-light-error dark:border-dark-error'
+                    : 'border-light-outline dark:border-dark-outline'
+                }`}
+              />
+              {liveLocationWarn && (
+                <span className="font-body text-label-sm text-light-error dark:text-dark-error">
+                  {liveLocationWarn}
+                </span>
+              )}
+            </div>
+            <div className="md:col-span-2 flex flex-col gap-0.5">
+              <input
+                type="text"
+                value={srcSha}
+                onChange={(e) => {
+                  setSrcSha(e.target.value);
+                  setSrcError(null);
+                }}
+                placeholder="Optional 64-character SHA-256 hex digest (recommended for integrity pinning)"
+                className={`w-full px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border font-mono text-body-sm ${
+                  liveShaWarn
+                    ? 'border-light-error dark:border-dark-error'
+                    : 'border-light-outline dark:border-dark-outline'
+                }`}
+              />
+              {liveShaWarn && (
+                <span className="font-body text-label-sm text-light-error dark:text-dark-error">
+                  {liveShaWarn}
+                </span>
+              )}
+            </div>
           </div>
           {srcError && <p className="font-body text-body-sm text-light-error dark:text-dark-error">{srcError}</p>}
           <div>
             <button
               type="button"
               onClick={handleAddSource}
-              className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium cursor-pointer"
+              className="px-4 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
             >
               Record source
             </button>
           </div>
           {draft.ownSources.length > 0 && (
             <ul className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 border-t border-light-outline-variant dark:border-dark-outline-variant">
-              {draft.ownSources.map((s) => (
-                <li key={s.id} className="py-2 flex items-center justify-between gap-gutter-sm font-mono text-body-sm">
-                  <span>
-                    [{s.sourceType} · {s.artifactType}] {s.location}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateUserDraft((d) => ({
-                        ...d,
-                        ownSources: d.ownSources.filter((x) => x.id !== s.id),
-                      }))
-                    }
-                    className="font-body text-label-sm text-light-error dark:text-dark-error hover:underline cursor-pointer"
+              {draft.ownSources.map((s) => {
+                const km = KIND_META[s.artifactType as CatalogKind] ?? KIND_META.document;
+                const unpinned = s.sha256 === 'unpinned-digest';
+                return (
+                  <li
+                    key={s.id}
+                    className="py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-body-sm"
                   >
-                    Remove
-                  </button>
-                </li>
-              ))}
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <Icon name={km.icon} size="xs" className={km.colorClass} />
+                      <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        [{s.sourceType}]
+                      </span>
+                      <span className="truncate text-light-on-surface dark:text-dark-on-surface">
+                        {s.location}
+                      </span>
+                      {unpinned ? (
+                        <Tooltip content="No SHA-256 digest recorded — upstream content could change without detection.">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-warning-container/70 text-on-warning-container text-[11px]">
+                            <Icon name="warning" size="xs" />
+                            <span>Unpinned digest</span>
+                          </span>
+                        </Tooltip>
+                      ) : (
+                        <span className="text-label-sm text-success">
+                          sha256 {shortHash(s.sha256, 10)}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateUserDraft((d) => ({
+                          ...d,
+                          ownSources: d.ownSources.filter((x) => x.id !== s.id),
+                        }))
+                      }
+                      className="font-body text-label-sm text-light-error dark:text-dark-error hover:underline cursor-pointer shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
 
-        <FoldRegion id="user-record-check" title="Check a content record" subtitle="Validate URL or digest format.">
-          <div className="flex flex-wrap gap-gutter-sm">
+        <FoldRegion
+          id="user-record-check"
+          title="Ad-hoc content record validator"
+          subtitle="Validate URL or SHA-256 digest format before recording."
+          icon="wb:scan"
+        >
+          <div className="flex flex-wrap gap-2">
             <input
               type="text"
               value={recordCheckInput}
               onChange={(e) => setRecordCheckInput(e.target.value)}
               placeholder="https://… or SHA-256"
-              className="flex-1 min-w-[200px] px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
+              className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
             />
             <button
               type="button"
@@ -1041,12 +1688,12 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                         : 'Non-HTTPS or local reference — confirm policy allows local sources.'
                 );
               }}
-              className="px-gutter-md py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md cursor-pointer"
+              className="px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md cursor-pointer"
             >
               Check
             </button>
           </div>
-          {recordCheckOut && <p className="font-mono text-body-sm">{recordCheckOut}</p>}
+          {recordCheckOut && <p className="font-mono text-label-sm">{recordCheckOut}</p>}
         </FoldRegion>
       </div>
     );
@@ -1057,53 +1704,59 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
   // =========================================================================
   if (place === 'tool-setup') {
     const recipes = roleData.items.filter((i) => i.kind === 'ai-setup');
-    const itemsWithInputs = staticData.items.filter(
-      (i) =>
-        i.inputDefinitions &&
-        i.inputDefinitions.length > 0 &&
-        (draft.items.includes(i.id) || Object.values(draft.baseItems).some((arr) => arr.includes(i.id)))
+    const activeRecipesCount = recipes.filter((r) => !draft.toolExclusions.includes(r.id)).length;
+
+    const allConfigurableItems = staticData.items.filter(
+      (i) => i.inputDefinitions && i.inputDefinitions.length > 0
     );
-    const activeInputItems: CatalogItem[] =
-      itemsWithInputs.length > 0
-        ? itemsWithInputs
-        : staticData.items.filter((i) => i.inputDefinitions && i.inputDefinitions.length > 0);
+    const selectedConfigurableItems = allConfigurableItems.filter(
+      (i) =>
+        draft.items.includes(i.id) ||
+        Object.values(draft.baseItems).some((arr) => arr.includes(i.id))
+    );
+    const otherConfigurableItems = allConfigurableItems.filter(
+      (i) => !selectedConfigurableItems.some((s) => s.id === i.id)
+    );
 
     return (
-      <div className="flex flex-col gap-gutter-xl">
-        <header className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
-            Choose your setup · {roleMeta.label}
-          </span>
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Guides and Tool Setup
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Guides, custom instructions, declarative tool recipes, and settings entered once.
-          </p>
-        </header>
+      <div className="flex flex-col gap-4 min-w-0">
+        <PageHeader
+          icon="wb:tools"
+          title="Guides and Tool Setup"
+          hint="Configure AIH Guides, optional upstream tool installer recipes, custom project instructions, and one-time MCP/tool input settings."
+          status={
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              Guides: {draft.guides} · {activeRecipesCount}/{recipes.length} recipes ·{' '}
+              {selectedConfigurableItems.length} item config{selectedConfigurableItems.length === 1 ? '' : 's'}
+            </span>
+          }
+        />
 
         {/* Preselected for you */}
         <section
           id="tool-setup-preselected"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-4"
         >
-          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Preselected for you
-          </h2>
-
-          <div className="p-gutter-md rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="p-3 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">
-                Include AIH Guides
-              </span>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Current state:{' '}
+              <div className="flex items-center gap-1.5">
+                <Icon name="kind_document" size="xs" className="text-cyan-600 dark:text-cyan-400" />
+                <span className="font-body text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface">
+                  Include AIH Guides
+                </span>
+                <InfoHint
+                  label="About AIH Guides"
+                  message="Include installs AIH reference guides into your workspace. Leave out records an explicit opt-out. Omit leaves the choice unset in your draft."
+                />
+              </div>
+              <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-0.5">
+                Current:{' '}
                 <strong>
                   {draft.guides === 'included'
                     ? 'Included in setup'
                     : draft.guides === 'excluded'
                       ? 'Explicitly left out'
-                      : 'Omitted from draft (no choice saved yet)'}
+                      : 'Omitted from draft'}
                 </strong>
               </p>
             </div>
@@ -1119,7 +1772,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                   key={val}
                   type="button"
                   onClick={() => onUpdateUserDraft((d) => ({ ...d, guides: val }))}
-                  className={`px-gutter-md py-1.5 font-body text-label-sm cursor-pointer transition-colors ${
+                  className={`px-3 py-1 font-body text-label-sm cursor-pointer transition-colors ${
                     draft.guides === val
                       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-medium'
                       : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant'
@@ -1131,48 +1784,133 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-col gap-gutter-sm">
-            <h3 className="font-body text-label-md font-medium text-light-on-surface dark:text-dark-on-surface">
-              <RequiredLabel complete={recipes.some((r) => !draft.toolExclusions.includes(r.id))}>
-                Pick tool recipes
-              </RequiredLabel>
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-sm">
-              {recipes.map((rec) => {
-                const included = !draft.toolExclusions.includes(rec.id);
-                return (
-                  <label
-                    key={rec.id}
-                    className={`p-gutter-md rounded-md border flex items-start gap-gutter-sm cursor-pointer ${
-                      included
-                        ? 'bg-light-primary-container/40 dark:bg-dark-secondary-container/50 border-light-primary dark:border-dark-primary'
-                        : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-light-outline-variant dark:border-dark-outline-variant'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={included}
-                      onChange={() =>
-                        onUpdateUserDraft((d) => ({
-                          ...d,
-                          toolExclusions: included
-                            ? [...d.toolExclusions, rec.id]
-                            : d.toolExclusions.filter((x) => x !== rec.id),
-                        }))
-                      }
-                      className="mt-1 cursor-pointer"
-                    />
-                    <div>
-                      <span className="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">
-                        {rec.title}
-                      </span>
-                      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {rec.description}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-1.5">
+              <h2 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                Optional tool installer recipes ({activeRecipesCount}/{recipes.length} enabled)
+              </h2>
+              <InfoHint
+                label="About tool recipes"
+                message="Upstream installer recipes (ai-setup) install local CLI tooling and pair with an MCP server item. Leaving all unchecked is valid."
+              />
+            </div>
+            {recipes.length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                No tool installer recipes offered in this policy scope.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {recipes.map((rec) => {
+                  const included = !draft.toolExclusions.includes(rec.id);
+                  const fwc = frameworkColors.get(rec.framework) ?? DEFAULT_FRAMEWORK_COLOR;
+                  const installerCmd = rec.upstreamInstaller?.join(' ');
+                  return (
+                    <label
+                      key={rec.id}
+                      className={`p-3 rounded-md border flex items-start gap-2.5 cursor-pointer transition-colors ${
+                        included
+                          ? 'bg-light-primary-container/40 dark:bg-dark-secondary-container/50 border-light-primary dark:border-dark-primary'
+                          : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-light-outline-variant dark:border-dark-outline-variant'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={included}
+                        onChange={() =>
+                          onUpdateUserDraft((d) => ({
+                            ...d,
+                            toolExclusions: included
+                              ? [...d.toolExclusions, rec.id]
+                              : d.toolExclusions.filter((x) => x !== rec.id),
+                          }))
+                        }
+                        className="mt-0.5 accent-light-primary dark:accent-dark-primary cursor-pointer"
+                      />
+                      <div className="flex flex-col gap-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Icon name="kind_ai_setup" size="xs" className="text-fuchsia-600 dark:text-fuchsia-400 shrink-0" />
+                          <span className="font-body text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface">
+                            {rec.title}
+                          </span>
+                          <sup className={`font-mono text-[10px] leading-none ${fwc.text}`}>
+                            {rec.frameworkName}
+                          </sup>
+                        </div>
+                        <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          {rec.description}
+                        </p>
+                        {installerCmd && (
+                          <code className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface truncate">
+                            {installerCmd}
+                          </code>
+                        )}
+                        {rec.mcpItem && (
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-success">
+                            <Icon name="kind_mcp" size="xs" />
+                            <span className="truncate">Pairs with {rec.mcpItem}</span>
+                          </span>
+                        )}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Target platform & per-CLI recipe exclusions */}
+            <div className="pt-3 mt-1 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-wrap items-center justify-between gap-3">
+              <label className="flex items-center gap-2 font-body text-body-sm">
+                <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Target platform:
+                </span>
+                <select
+                  aria-label="Target platform for tool installer recipes"
+                  value={draft.toolPlatform ?? 'linux-x64'}
+                  onChange={(e) =>
+                    onUpdateUserDraft((d) => ({ ...d, toolPlatform: e.target.value }))
+                  }
+                  className="px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-label-sm"
+                >
+                  <option value="linux-x64">linux-x64</option>
+                  <option value="linux-arm64">linux-arm64</option>
+                  <option value="darwin-arm64">darwin-arm64 (Apple Silicon)</option>
+                  <option value="darwin-x64">darwin-x64 (Intel Mac)</option>
+                  <option value="win32-x64">win32-x64</option>
+                </select>
+              </label>
+
+              {draft.clients.length > 0 && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Skip recipes for CLI:
+                  </span>
+                  {draft.clients.map((cid) => {
+                    const cli = staticData.clients.find((c) => c.id === cid);
+                    const excluded = draft.toolClientExclusions.includes(cid);
+                    return (
+                      <label
+                        key={cid}
+                        className="inline-flex items-center gap-1.5 font-body text-label-sm text-light-on-surface dark:text-dark-on-surface cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={excluded}
+                          onChange={() =>
+                            onUpdateUserDraft((d) => ({
+                              ...d,
+                              toolClientExclusions: excluded
+                                ? d.toolClientExclusions.filter((x) => x !== cid)
+                                : [...d.toolClientExclusions, cid],
+                            }))
+                          }
+                          className="accent-light-primary dark:accent-dark-primary cursor-pointer"
+                        />
+                        <span>{cli?.name ?? cid}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -1180,25 +1918,22 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         {/* Instructions and Tool Setup */}
         <section
           id="tool-setup-instructions"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
           <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-            Instructions and Tool Setup
+            Custom project instructions
           </h2>
 
-          <label className="flex flex-col gap-gutter-xs">
-            <span className="font-body text-label-md font-medium">Custom project instructions</span>
-            <textarea
-              rows={4}
-              value={draft.instructions}
-              onChange={(e) => onUpdateUserDraft((d) => ({ ...d, instructions: e.target.value }))}
-              placeholder="Write instructions placed into each CLI’s managed instruction block…"
-              className="w-full px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-md text-light-on-surface dark:text-dark-on-surface"
-            />
-          </label>
+          <textarea
+            rows={3}
+            value={draft.instructions}
+            onChange={(e) => onUpdateUserDraft((d) => ({ ...d, instructions: e.target.value }))}
+            placeholder="Write instructions placed into each CLI’s managed instruction block…"
+            className="w-full px-3 py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm text-light-on-surface dark:text-dark-on-surface"
+          />
 
-          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-            <label className="flex items-center gap-gutter-sm font-body text-body-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 font-body text-body-sm">
               <span>Instruction updates:</span>
               <select
                 value={draft.instructionUpdates}
@@ -1208,7 +1943,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                     instructionUpdates: e.target.value as 'reviewed' | 'allowed',
                   }))
                 }
-                className="px-gutter-sm py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
+                className="px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
               >
                 <option value="reviewed">Require explicit review</option>
                 <option value="allowed">Allow automatic updates</option>
@@ -1219,102 +1954,70 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
               type="button"
               onClick={() =>
                 setToolPreviewOut(
-                  `Tool Setup preview for ${draft.clients.length ? draft.clients.join(', ') : 'no CLIs'}:\n` +
+                  `Tool Setup preview for ${draft.clients.length ? draft.clients.join(', ') : 'no CLIs'} (${draft.toolPlatform ?? 'linux-x64'}):\n` +
                     `• Guides: ${draft.guides}\n` +
                     `• Active recipes: ${recipes.filter((r) => !draft.toolExclusions.includes(r.id)).map((r) => r.title).join(', ') || 'none'}\n` +
-                    `• Instruction bytes: ${draft.instructions.length}`
+                    `• Excluded CLIs: ${draft.toolClientExclusions.length ? draft.toolClientExclusions.join(', ') : 'none'}\n` +
+                    `• Instruction bytes: ${draft.instructions.length} (${draft.instructionUpdates})`
                 )
               }
-              className="px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
+              className="px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
             >
               Preview setup
             </button>
           </div>
 
           {toolPreviewOut && (
-            <pre className="p-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm whitespace-pre-wrap">
+            <pre className="p-3 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm whitespace-pre-wrap">
               {toolPreviewOut}
             </pre>
           )}
         </section>
 
-        {/* Settings entered once (ordinary vs session-only private) */}
+        {/* Settings entered once (split: required by selected items vs collapsed all 14 Catalog MCP servers) */}
         <section
           id="tool-setup-inputs"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <div>
-            <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-              Settings entered once
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Ordinary values stay in your browser draft and travel in exported setups. Private values stay in memory for this visit only and are never exported.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                Settings entered once
+              </h2>
+              <InfoHint
+                label="About settings entered once"
+                message="Ordinary values stay in your browser draft and travel in exported setups. Private values (API keys/tokens) stay in memory for this visit only and are never saved or exported."
+              />
+            </div>
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              {selectedConfigurableItems.length} needed by your current selection
+            </span>
           </div>
 
-          {activeInputItems.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md"
-            >
-              <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
-                {item.title}
-              </span>
-              {item.inputDefinitions?.map((def) => {
-                const value = def.secret
-                  ? privateInputs[`${item.id}:${def.name}`] ?? ''
-                  : draft.inputValues[item.id]?.[def.name] ?? def.defaultValue ?? '';
-                return (
-                  <label key={def.name} className="flex flex-col gap-gutter-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
-                      <span className="font-mono text-body-sm font-medium text-light-on-surface dark:text-dark-on-surface">
-                        {def.required ? (
-                          <RequiredLabel complete={Boolean(value.trim())}>{def.name}</RequiredLabel>
-                        ) : (
-                          def.name
-                        )}
-                      </span>
-                      <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {def.secret ? 'Private · session only' : 'Ordinary · saved in draft'} →{' '}
-                        {def.destinations.map((d) => `${d.path}${d.at ? ` (${d.at})` : ''}`).join(', ')}
-                      </span>
-                    </div>
-                    <input
-                      type={def.secret ? 'password' : 'text'}
-                      value={value}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        if (def.secret) {
-                          setPrivateInputs((p) => ({ ...p, [`${item.id}:${def.name}`]: v }));
-                        } else {
-                          onUpdateUserDraft((d) => ({
-                            ...d,
-                            inputValues: {
-                              ...d.inputValues,
-                              [item.id]: { ...(d.inputValues[item.id] ?? {}), [def.name]: v },
-                            },
-                          }));
-                        }
-                      }}
-                      placeholder={def.description}
-                      className="px-gutter-md py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
-                    />
-                  </label>
-                );
-              })}
+          {selectedConfigurableItems.length > 0 ? (
+            <div className="flex flex-col gap-2.5">
+              {selectedConfigurableItems.map((item) => renderInputCard(item))}
             </div>
-          ))}
-        </section>
+          ) : (
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant px-3 py-2.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+              None of your currently selected Catalog items require configuration variables or API keys. Expand below if you want to pre-configure any of the {otherConfigurableItems.length} configurable Catalog MCP servers.
+            </p>
+          )}
 
-        <FoldRegion id="tool-setup-reset" title="Reset and undo" subtitle="Clear this role’s setup draft back to empty.">
-          <button
-            type="button"
-            onClick={onResetCurrentDraft}
-            className="self-start px-gutter-md py-1.5 rounded-md border border-light-error dark:border-dark-error text-light-error dark:text-dark-error font-body text-label-md hover:bg-light-error-container dark:hover:bg-dark-error-container cursor-pointer"
-          >
-            Reset current setup draft
-          </button>
-        </FoldRegion>
+          {otherConfigurableItems.length > 0 && (
+            <FoldRegion
+              id="tool-setup-all-mcp-inputs"
+              title={`Browse other configurable Catalog MCP servers (${otherConfigurableItems.length})`}
+              subtitle="Optional pre-configuration for MCP servers not yet in your selection."
+              icon="kind_mcp"
+              defaultOpen={false}
+            >
+              <div className="flex flex-col gap-2.5">
+                {otherConfigurableItems.map((item) => renderInputCard(item))}
+              </div>
+            </FoldRegion>
+          )}
+        </section>
       </div>
     );
   }
@@ -1328,106 +2031,197 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
       ? selectedProjectCli
       : cliOptions[0] ?? 'claude-code';
     const activeCli = staticData.clients.find((c) => c.id === activeCliId);
-    const combinedSelectedIds = [
-      ...new Set([...(draft.baseItems[activeCliId] ?? []), ...draft.items]),
-    ];
+    const activeBaseItems = draft.baseItems[activeCliId] ?? [];
+    const combinedSelectedIds = [...new Set([...activeBaseItems, ...draft.items])];
+    const activeCliBaseFw = draft.bases[activeCliId]
+      ? staticData.frameworks.find((f) => f.id === draft.bases[activeCliId])
+      : null;
+    const activeCliFlaggedItems = combinedSelectedIds
+      .map((id) => staticData.items.find((i) => i.id === id))
+      .filter(
+        (i): i is CatalogItem => Boolean(i && i.scanEvidenceCaptured && i.scanStatus === 'stop')
+      );
+    const offeredRecipes = roleData.items.filter((i) => i.kind === 'ai-setup');
+    const activeRecipesCount = offeredRecipes.filter(
+      (r) => !draft.toolExclusions.includes(r.id)
+    ).length;
+    const activeCliExcludedFromRecipes = draft.toolClientExclusions.includes(activeCliId);
+    const capturedBrainstormingId =
+      staticData.items.find((i) => i.itemId === 'superpowers.skill.brainstorming')?.id ?? '';
+    const folderConfirmed = draft.scope === 'user' || useProjectFolder;
 
     return (
-      <div className="flex flex-col gap-gutter-xl">
-        <header className="flex flex-col gap-gutter-xs">
-          <span className="font-body text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
-            Put it in this project · {roleMeta.label}
-          </span>
-          <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-            Preview and install
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Preview, prepare and install into this project folder; inspect or remove what is installed now.
-          </p>
-        </header>
+      <div className="flex flex-col gap-4 min-w-0">
+        <PageHeader
+          icon="wb:preview"
+          title="Preview and install"
+          hint="Preview file operations using the pinned WS2 r8 /api/catalog/plan contract (writes nothing to disk) and inspect what is installed."
+          status={
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {projectWord} · {draft.scope === 'user' ? 'user scope' : `project (${store.host.projectFolder})`}
+            </span>
+          }
+        />
 
         {/* Condition banner when member prepare is blocked */}
         {prepareBlocked && (
-          <section className="rounded-lg bg-warning/10 border border-warning/40 p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md">
-            <div className="flex flex-col gap-1">
+          <section className="rounded-lg bg-warning/10 border border-warning/40 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-0.5">
               <span className="font-body text-label-sm font-semibold uppercase tracking-wider text-warning">
                 Condition
               </span>
-              <p className="font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+              <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                 {getMemberConditionText(store)}
               </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                You can still preview the plan below. To enable Prepare &amp; Install, publish the team policy to GitHub under Enterprise Admin › Publish.
+              <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                You can still preview the plan below. Publish the team policy under Enterprise Admin › Publish to clear this condition.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('team')}
-              className="px-gutter-md py-1.5 rounded-md border border-warning/60 font-body text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-warning/15 cursor-pointer"
+              className="px-3 py-1.5 rounded-md border border-warning/60 font-body text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-warning/15 cursor-pointer"
             >
               Inspect Team policy
             </button>
           </section>
         )}
 
-        {/* This project folder */}
+        {/* Target workspace & pre-flight setup summary */}
         <section
           id="project-folder"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-            <div>
-              <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                This project folder
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h2 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                Target workspace
               </h2>
-              <p className="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">
-                {store.host.hostCorePath}
-              </p>
+              <code className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant break-all">
+                {draft.scope === 'user'
+                  ? `User scope (across projects · ${activeCli?.configDir ?? '.aihq'})`
+                  : store.host.hostCorePath}
+              </code>
             </div>
-            <span className="font-body text-label-sm px-2.5 py-1 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface">
-              Status: {projectWord}
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+              {activeBaseItems.length} base · {draft.items.length} global ({combinedSelectedIds.length} total)
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-gutter-lg">
-            <label className="flex items-center gap-gutter-sm font-body text-body-sm">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 font-body text-body-sm">
               <span>Target CLI:</span>
               <select
                 value={activeCliId}
                 onChange={(e) => setSelectedProjectCli(e.target.value)}
-                className="px-gutter-md py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
+                className="px-2.5 py-1 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-body text-body-sm"
               >
                 {cliOptions.map((cid) => {
                   const c = staticData.clients.find((x) => x.id === cid);
                   return (
                     <option key={cid} value={cid}>
                       {c?.name ?? cid}
+                      {c && !c.catalogProfileSupported ? ' (no Catalog profile · HTTP 422)' : ''}
                     </option>
                   );
                 })}
               </select>
             </label>
 
-            <label className="inline-flex items-center gap-gutter-sm font-body text-body-sm cursor-pointer">
-              <input
-                type="checkbox"
-                checked={useProjectFolder}
-                onChange={(e) => setUseProjectFolder(e.target.checked)}
-              />
-              <RequiredLabel complete={useProjectFolder}>
-                Use this project folder ({store.host.projectFolder})
-              </RequiredLabel>
-            </label>
+            {draft.scope === 'project' ? (
+              <label className="inline-flex items-center gap-2 font-body text-body-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useProjectFolder}
+                  onChange={(e) => setUseProjectFolder(e.target.checked)}
+                  className="accent-light-primary dark:accent-dark-primary cursor-pointer"
+                />
+                <RequiredLabel complete={useProjectFolder}>
+                  Use this project folder ({store.host.projectFolder})
+                </RequiredLabel>
+              </label>
+            ) : (
+              <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Scope: <strong className="text-light-on-surface dark:text-dark-on-surface">User · across projects</strong>{' '}
+                <button
+                  type="button"
+                  onClick={() => onNavigate('targets')}
+                  className="text-light-primary dark:text-dark-primary hover:underline cursor-pointer ml-1"
+                >
+                  Switch to project
+                </button>
+              </span>
+            )}
           </div>
+
+          {/* Pre-flight summary of everything included for this CLI */}
+          <div className="pt-2.5 border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <span>
+              Base:{' '}
+              <strong className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                {activeCliBaseFw ? activeCliBaseFw.name : 'None'}
+              </strong>
+            </span>
+            <span>
+              Guides:{' '}
+              <strong className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                {draft.guides}
+              </strong>
+            </span>
+            <span>
+              Recipes:{' '}
+              <strong className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                {activeCliExcludedFromRecipes
+                  ? `skipped for ${activeCli?.shortName ?? activeCliId}`
+                  : `${activeRecipesCount}/${offeredRecipes.length} (${draft.toolPlatform ?? 'linux-x64'})`}
+              </strong>
+            </span>
+            <span>
+              Instructions:{' '}
+              <strong className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                {draft.instructions.trim() ? `${draft.instructions.length} chars` : 'none'}
+              </strong>
+            </span>
+            <span>
+              Own material:{' '}
+              <strong className="font-medium text-light-on-surface dark:text-dark-on-surface">
+                {draft.ownSources.length} src · {draft.files.length} files
+              </strong>
+            </span>
+          </div>
+
+          {/* Inline Scan safety banner if active CLI includes a DO NOT INSTALL item */}
+          {activeCliFlaggedItems.length > 0 && (
+            <div className="rounded-md bg-light-error-container/25 dark:bg-dark-error-container/25 border border-light-error/50 dark:border-dark-error/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-body-sm text-light-on-surface dark:text-dark-on-surface">
+                <Icon name="wb:stop" size="xs" className="text-light-error dark:text-dark-error shrink-0" />
+                <span>
+                  <strong>{activeCliFlaggedItems.map((i) => i.title).join(', ')}</strong> for{' '}
+                  {activeCli?.name ?? activeCliId} has a captured Scan verdict of{' '}
+                  <strong className="text-light-error dark:text-dark-error">
+                    {PINNED_WS2_R8.scanEvidence.assessment.summary.label}
+                  </strong>{' '}
+                  (score {PINNED_WS2_R8.scanEvidence.assessment.summary.score}).
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onInspectEvidence(activeCliFlaggedItems[0].id)}
+                className="font-label text-label-sm text-light-error dark:text-dark-error hover:underline cursor-pointer shrink-0"
+              >
+                Inspect Scan findings
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Review and approve slot */}
         {preparedReview && (
           <section
             id="project-review-approve"
-            className="rounded-lg bg-light-primary-container/30 dark:bg-dark-primary-container/25 border border-light-primary dark:border-dark-primary p-gutter-xl flex flex-col gap-gutter-md"
+            className="rounded-lg bg-light-primary-container/30 dark:bg-dark-primary-container/25 border border-light-primary dark:border-dark-primary p-4 flex flex-col gap-3"
           >
-            <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Review and approve ({preparedReview.clientName})
               </h2>
@@ -1437,9 +2231,9 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
               </span>
             </div>
 
-            <ul className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-gutter-md">
+            <ul className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant px-3">
               {preparedReview.items.map((op) => (
-                <li key={op.id} className="py-2 flex flex-wrap items-center justify-between gap-gutter-sm font-mono text-body-sm">
+                <li key={op.id} className="py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-label-sm">
                   <span>{op.path}</span>
                   <span className="text-light-primary dark:text-dark-primary">
                     {op.operation} · {op.title}
@@ -1448,7 +2242,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
               ))}
             </ul>
 
-            <label className="inline-flex items-center gap-gutter-sm font-body text-body-md cursor-pointer">
+            <label className="inline-flex items-center gap-2 font-body text-body-sm cursor-pointer">
               <input
                 type="checkbox"
                 checked={preparedReview.approved}
@@ -1457,19 +2251,19 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
               <span>I reviewed and approve these project changes</span>
             </label>
 
-            <div className="flex flex-wrap items-center gap-gutter-md">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 disabled={!preparedReview.approved}
                 onClick={onApproveAndApply}
-                className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                className="px-4 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               >
                 Apply approved changes
               </button>
               <button
                 type="button"
                 onClick={onCancelPreparedReview}
-                className="px-gutter-md py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
+                className="px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
               >
                 Cancel review
               </button>
@@ -1477,100 +2271,152 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
           </section>
         )}
 
-        {/* Ask Core: preview and prepare */}
+        {/* Ask Core: preview (available) vs prepare (unavailable in WS2 r8) */}
         <section
           id="project-ask-core"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
               Ask Core: preview and prepare
             </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              Preview uses the pinned WS2 r8 <code className="font-mono">/api/catalog/plan</code> contract (writes nothing to disk). No Core prepare/apply disk write is captured in WS2 r8.
-            </p>
+            <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              /api/catalog/plan (read-only) · disk writes unavailable in WS2 r8
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-gutter-md">
-            <button
-              type="button"
-              onClick={() => {
-                const res = previewCatalogPlan(activeCliId, combinedSelectedIds, staticData);
-                setPlanResult(res);
-                onSetProjectWord(
-                  res.status === 'unavailable'
-                    ? 'Not planned; see the panel’s answer'
-                    : 'Plan shown; nothing written'
-                );
-              }}
-              className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Available read-only preview controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const res = previewCatalogPlan(activeCliId, combinedSelectedIds, staticData);
+                  setPlanResult(res);
+                  onSetProjectWord(
+                    res.status === 'unavailable'
+                      ? 'Not planned; see the panel’s answer'
+                      : 'Plan shown; nothing written'
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
+              >
+                <Icon name="wb:preview" size="xs" />
+                <span>Preview plan for {activeCli?.name ?? activeCliId}</span>
+              </button>
+              <Tooltip content="Exercises the real WS2 r8 HTTP 400 validation refusal returned by /api/catalog/plan when zero items are selected.">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = previewCatalogPlan(activeCliId, [], staticData);
+                    setPlanResult(res);
+                    onSetProjectWord('Not planned; see the panel’s answer');
+                  }}
+                  className="px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-body text-label-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary cursor-pointer"
+                >
+                  Test empty-selection refusal (HTTP 400)
+                </button>
+              </Tooltip>
+            </div>
+
+            {/* Clearly separated unavailable write operation */}
+            <Tooltip
+              align="right"
+              content="WS2 r8 captured preview-only planning. No Core prepare/apply disk write execution is included in this packet."
             >
-              Preview plan for {activeCli?.name ?? activeCliId}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const res = previewCatalogPlan(activeCliId, [], staticData);
-                setPlanResult(res);
-                onSetProjectWord('Not planned; see the panel’s answer');
-              }}
-              className="px-gutter-md py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
-            >
-              Test empty-selection plan (HTTP 400)
-            </button>
-            <button
-              type="button"
-              disabled={prepareBlocked || !useProjectFolder}
-              onClick={() => onPrepareReview(activeCliId)}
-              className="px-gutter-lg py-2 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-md font-medium hover:border-warning disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-            >
-              Prepare project files (unavailable in WS2 r8)
-            </button>
+              <button
+                type="button"
+                disabled={prepareBlocked || !folderConfirmed}
+                onClick={() => onPrepareReview(activeCliId)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant font-body text-label-sm hover:border-warning disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Icon name="block" size="xs" />
+                <span>Prepare files (not captured in WS2 r8)</span>
+              </button>
+            </Tooltip>
           </div>
 
           {planResult && (
             <div
-              className={`rounded-md border p-gutter-md flex flex-col gap-gutter-sm ${
+              className={`rounded-md border p-3.5 flex flex-col gap-2.5 ${
                 planResult.status === 'unavailable'
                   ? 'bg-warning/10 border-warning/40'
                   : 'bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border-light-outline-variant dark:border-dark-outline-variant'
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
-                  /api/catalog/plan · HTTP {planResult.httpStatus} ({planResult.status})
-                </span>
-                <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  client: {planResult.client} · {planResult.execution ?? 'refused'} · {planResult.selectedCount} item(s)
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+                    /api/catalog/plan · HTTP {planResult.httpStatus}
+                  </span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    client: {planResult.client} · {planResult.execution ?? 'refused'} · {planResult.selectedCount} item(s)
+                  </span>
+                </div>
+                {planResult.status === 'captured-ok' && planResult.operations && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText(
+                        planResult.operations!.map((o) => o.path).join('\n'),
+                        `${planResult.operations!.length} planned file paths`
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary cursor-pointer"
+                  >
+                    <Icon name="copy" size="xs" />
+                    <span>Copy paths</span>
+                  </button>
+                )}
               </div>
               <p className="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
                 {planResult.notice}
               </p>
 
+              {planResult.status === 'not-captured' && capturedBrainstormingId && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const refRes = previewCatalogPlan(
+                        'claude-code',
+                        [capturedBrainstormingId],
+                        staticData
+                      );
+                      setPlanResult(refRes);
+                      onSetProjectWord('Plan shown; nothing written');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-primary/50 dark:border-dark-primary/50 bg-light-primary-container/30 dark:bg-dark-secondary-container/50 font-label text-label-sm text-light-primary dark:text-dark-primary hover:opacity-90 cursor-pointer"
+                  >
+                    <Icon name="wb:preview" size="xs" />
+                    <span>Preview captured WS2 r8 reference (claude-code + brainstorming)</span>
+                  </button>
+                </div>
+              )}
+
               {planResult.status === 'captured-ok' && planResult.operations && (
                 <>
-                  <div className="overflow-x-auto border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-gutter-sm">
-                    <table className="w-full text-left border-collapse font-mono text-body-sm">
+                  <div className="overflow-x-auto border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60 pt-2">
+                    <table className="w-full text-left border-collapse font-mono text-label-sm">
                       <thead>
-                        <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                          <th className="py-1.5 pr-gutter-md">Op</th>
-                          <th className="py-1.5 pr-gutter-md">Destination path</th>
-                          <th className="py-1.5 pr-gutter-md">Flags</th>
-                          <th className="py-1.5">Content SHA-256</th>
+                        <tr className="border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                          <th className="py-1 pr-3">Op</th>
+                          <th className="py-1 pr-3">Destination path</th>
+                          <th className="py-1 pr-3">Flags</th>
+                          <th className="py-1">Content SHA-256</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-light-outline-variant/50 dark:divide-dark-outline-variant/50">
                         {planResult.operations.map((op) => (
                           <tr key={op.path}>
-                            <td className="py-1.5 pr-gutter-md text-success">{op.op}</td>
-                            <td className="py-1.5 pr-gutter-md text-light-on-surface dark:text-dark-on-surface break-all">
+                            <td className="py-1 pr-3 text-success">{op.op}</td>
+                            <td className="py-1 pr-3 text-light-on-surface dark:text-dark-on-surface break-all">
                               {op.path}
                             </td>
-                            <td className="py-1.5 pr-gutter-md text-warning">
+                            <td className="py-1 pr-3 text-warning">
                               {op.executable ? 'executable' : '—'}
                             </td>
-                            <td className="py-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            <td className="py-1 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                               {op.from.sha256.slice(0, 16)}…
                             </td>
                           </tr>
@@ -1595,19 +2441,21 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
             id="project-recipe-setup"
             title="Set up from a recipe"
             subtitle="Inspect the 3 Catalog ai-setup items (Core prepare/apply is not captured in WS2 r8)."
+            icon="kind_ai_setup"
           >
-            <div className="flex flex-wrap gap-gutter-sm">
+            <div className="flex flex-wrap gap-2">
               {roleData.items
                 .filter((i) => i.kind === 'ai-setup')
                 .map((rec) => (
                   <button
                     key={rec.id}
                     type="button"
-                    disabled={prepareBlocked || !useProjectFolder}
+                    disabled={prepareBlocked || !folderConfirmed}
                     onClick={() => onPrepareReview(activeCliId, rec.title)}
-                    className="px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high disabled:opacity-45 cursor-pointer"
                   >
-                    Prepare from {rec.title}
+                    <Icon name="kind_ai_setup" size="xs" className="text-fuchsia-600 dark:text-fuchsia-400" />
+                    <span>Prepare from {rec.title}</span>
                   </button>
                 ))}
             </div>
@@ -1617,24 +2465,35 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         {/* Other project folders (batch) */}
         <FoldRegion
           id="project-batch"
-          title="Other project folders"
+          title="Other project folders (batch preview)"
           subtitle="Preview applying this same setup across multiple repository folders."
+          icon="wb:files"
         >
           <textarea
-            rows={3}
+            rows={2}
             value={batchFolders}
-            onChange={(e) => setBatchFolders(e.target.value)}
-            className="w-full px-gutter-md py-2 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-mono text-body-sm"
+            onChange={(e) => {
+              setBatchFolders(e.target.value);
+              setBatchErrors([]);
+            }}
+            placeholder="/workspace/service-a&#10;./service-b"
+            className={`w-full px-3 py-1.5 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-high border font-mono text-body-sm ${
+              batchErrors.length > 0
+                ? 'border-light-error dark:border-dark-error'
+                : 'border-light-outline dark:border-dark-outline'
+            }`}
           />
           <button
             type="button"
             onClick={() => {
-              const lines = batchFolders
-                .split('\n')
-                .map((s) => s.trim())
-                .filter(Boolean);
+              const { validPaths, errors } = validateBatchFolders(batchFolders);
+              setBatchErrors(errors);
+              if (validPaths.length === 0) {
+                setBatchPreview(null);
+                return;
+              }
               setBatchPreview(
-                lines
+                validPaths
                   .map(
                     (dir) =>
                       `• ${dir} → preview-only (${activeCli?.configDir ?? '.aihq'} · Core prepare/apply not captured in WS2 r8)`
@@ -1642,12 +2501,19 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                   .join('\n')
               );
             }}
-            className="self-start px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md cursor-pointer"
+            className="self-start px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm cursor-pointer"
           >
             Preview batch folders
           </button>
+          {batchErrors.length > 0 && (
+            <ul className="flex flex-col gap-0.5 font-body text-label-sm text-light-error dark:text-dark-error">
+              {batchErrors.map((err, idx) => (
+                <li key={idx}>{err}</li>
+              ))}
+            </ul>
+          )}
           {batchPreview && (
-            <pre className="p-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm whitespace-pre-wrap">
+            <pre className="p-3 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm whitespace-pre-wrap">
               {batchPreview}
             </pre>
           )}
@@ -1656,25 +2522,25 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         {/* Installed now: check, update, remove */}
         <section
           id="project-installed"
-          className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+          className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 Installed now: check, update, remove
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Authored files recorded in this project folder and Catalog profile availability for the selected CLI.
+                Authored files recorded in this project folder and Catalog profile support for {activeCli?.name ?? activeCliId}.
               </p>
             </div>
-            <div className="flex flex-wrap gap-gutter-sm">
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
                   onSetProjectWord('Installed files read');
                   onNotify(`Read ${store.installedChanges.length} installed file records from host.`);
                 }}
-                className="px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm cursor-pointer"
+                className="px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm cursor-pointer"
               >
                 Check installed files
               </button>
@@ -1689,27 +2555,27 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                     }`
                   )
                 }
-                className="px-gutter-md py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm cursor-pointer"
+                className="px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-sm cursor-pointer"
               >
-                Check Catalog profile support
+                Check profile support
               </button>
             </div>
           </div>
 
           {nativeCheckOut && (
-            <p className="font-mono text-body-sm text-light-primary dark:text-dark-primary">
+            <p className="font-mono text-label-sm text-light-primary dark:text-dark-primary">
               {nativeCheckOut}
             </p>
           )}
 
           {store.installedChanges.length === 0 ? (
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-t border-light-outline-variant dark:border-dark-outline-variant pt-gutter-md">
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant border-t border-light-outline-variant dark:border-dark-outline-variant pt-2.5">
               No installed changes recorded — WS2 r8 contains no captured Core prepare/apply execution.
             </p>
           ) : (
             <ul className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60 border-t border-light-outline-variant dark:border-dark-outline-variant">
               {store.installedChanges.map((ch) => (
-                <li key={ch.id} className="py-3 flex flex-wrap items-center justify-between gap-gutter-md">
+                <li key={ch.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface">
                       {ch.targetPath}
@@ -1717,7 +2583,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                     <span className="ml-2 font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {ch.cli} · {ch.ownerRule} · <strong>{ch.status}</strong>
                     </span>
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <p className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       {ch.effectOnRemoval}
                     </p>
                   </div>
@@ -1725,7 +2591,7 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
                     <button
                       type="button"
                       onClick={() => onRemoveInstalledChange(ch.id)}
-                      className="px-gutter-sm py-1 rounded border border-light-outline dark:border-dark-outline font-body text-label-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
+                      className="px-2.5 py-1 rounded border border-light-outline dark:border-dark-outline font-body text-label-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
                     >
                       Remove change
                     </button>
@@ -1740,8 +2606,9 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
           id="project-captured-plan"
           title="Captured WS2 r8 catalog plan reference"
           subtitle="Verbatim preview-only output captured in captures/catalog-plan.json for superpowers.skill.brainstorming on claude-code."
+          icon="wb:diagnostics"
         >
-          <pre className="p-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant overflow-x-auto">
+          <pre className="p-3 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant overflow-x-auto">
             {JSON.stringify(
               {
                 execution: PINNED_WS2_R8.catalogPlan.execution,
@@ -1764,9 +2631,27 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
   // PLACE: REUSE THIS SETUP
   // =========================================================================
   const setupPayload = buildRecordedIndividualSetupExport(draft);
+  const effectiveReuse = getEffectiveUserItems(draft, roleData.items);
+  const readableClients =
+    draft.clients.length > 0
+      ? draft.clients
+          .map((id) => staticData.clients.find((c) => c.id === id)?.name ?? id)
+          .join(', ')
+      : 'None';
+
+  const readableBases =
+    Object.keys(draft.bases).length > 0
+      ? Object.entries(draft.bases)
+          .map(([cid, fwId]) => {
+            const cliName = staticData.clients.find((c) => c.id === cid)?.name ?? cid;
+            const count = (draft.baseItems[cid] ?? []).length;
+            return `${cliName} → ${resolveFrameworkName(fwId, staticData.frameworks)} (${count})`;
+          })
+          .join(' · ')
+      : 'None';
 
   return (
-    <div className="flex flex-col gap-gutter-xl">
+    <div className="flex flex-col gap-4 min-w-0">
       <input
         ref={setupFileRef}
         type="file"
@@ -1781,50 +2666,77 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         }}
       />
 
-      <header className="flex flex-col gap-gutter-xs">
-        <span className="font-body text-label-sm uppercase tracking-wider text-light-primary dark:text-dark-primary">
-          Keep and reuse · {roleMeta.label}
-        </span>
-        <h1 className="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
-          Reuse this setup
-        </h1>
-        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Take this setup to a portable JSON file or another surface. Private values never travel in exported files.
-        </p>
-      </header>
+      <PageHeader
+        icon="wb:files"
+        title="Reuse this setup"
+        hint="Export this setup to a portable JSON file or reopen a saved setup on another machine. Private values (API keys/tokens) are never exported."
+        status={
+          <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            {draft.format} · pin {shortHash(store.host.catalogCommit, 10)}
+          </span>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setupFileRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-high dark:bg-dark-surface-container-high font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:border-light-primary cursor-pointer"
+            >
+              <Icon name="upload" size="xs" />
+              <span>Open saved setup</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                downloadJsonFile(`aihq-${role}-setup.json`, setupPayload);
+                onNotify('Exported portable setup JSON (private inputs omitted).');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md font-medium hover:opacity-90 cursor-pointer"
+            >
+              <Icon name="download" size="xs" />
+              <span>Export setup</span>
+            </button>
+          </>
+        }
+      />
 
       {/* What the setup file holds */}
       <section
         id="reuse-holds"
-        className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+        className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-col gap-2"
       >
         <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
           What the setup file holds
         </h2>
         <dl className="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
           {[
-            { label: 'Format', val: draft.format, place: null },
-            {
-              label: 'CLI targets',
-              val: draft.clients.length ? draft.clients.join(', ') : 'None',
-              place: 'targets' as PlaceId,
-            },
-            {
-              label: 'Bases',
-              val:
-                Object.keys(draft.bases).length > 0
-                  ? Object.entries(draft.bases)
-                      .map(([k, v]) => `${k} → ${v}`)
-                      .join(' · ')
-                  : 'None',
-              place: 'targets' as PlaceId,
-            },
+            { label: 'Format & scope', val: `${draft.format} · ${draft.scope} scope`, place: 'targets' as PlaceId },
+            { label: 'CLI targets', val: readableClients, place: 'targets' as PlaceId },
+            { label: 'Bases & members', val: readableBases, place: 'targets' as PlaceId },
             {
               label: 'Catalog items',
-              val: plural(draft.items.length, 'item', 'items'),
+              val: `${effectiveReuse.globalIds.length} global · ${effectiveReuse.baseOnlyIds.length} base (${effectiveReuse.allActiveIds.length} total)`,
               place: 'catalog' as PlaceId,
             },
-            { label: 'Guides', val: draft.guides, place: 'tool-setup' as PlaceId },
+            {
+              label: 'Guides & recipes',
+              val: `Guides: ${draft.guides} · platform ${draft.toolPlatform ?? 'linux-x64'} · ${draft.toolExclusions.length} excluded recipe(s)${draft.toolClientExclusions.length ? ` · skipped CLIs: ${draft.toolClientExclusions.join(', ')}` : ''}`,
+              place: 'tool-setup' as PlaceId,
+            },
+            {
+              label: 'Own material',
+              val:
+                draft.ownSources.length > 0 || draft.files.length > 0 || draft.source.trim()
+                  ? [
+                      draft.source.trim() ? `Ref: ${draft.source}` : null,
+                      draft.ownSources.length ? plural(draft.ownSources.length, 'source', 'sources') : null,
+                      draft.files.length ? plural(draft.files.length, 'file', 'files') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : 'None recorded',
+              place: 'own' as PlaceId,
+            },
             {
               label: 'Ordinary inputs',
               val: `${Object.keys(draft.inputValues).length} item group(s) (private values excluded)`,
@@ -1832,8 +2744,11 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
             },
             { label: 'Catalog data pin', val: shortHash(store.host.catalogCommit, 12), place: null },
           ].map((row) => (
-            <div key={row.label} className="py-2.5 grid grid-cols-1 sm:grid-cols-[180px_1fr_auto] gap-gutter-sm items-baseline">
-              <dt className="font-body text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <div
+              key={row.label}
+              className="py-2 grid grid-cols-1 sm:grid-cols-[165px_1fr_auto] gap-2 items-baseline"
+            >
+              <dt className="font-body text-label-sm font-medium text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {row.label}
               </dt>
               <dd className="font-mono text-body-sm text-light-on-surface dark:text-dark-on-surface">
@@ -1853,57 +2768,97 @@ export const UserPlaces: React.FC<UserPlacesProps> = ({
         </dl>
       </section>
 
-      {/* Export & Open */}
+      {/* Surface handoff note */}
       <section
         id="reuse-surface"
-        className="rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md"
+        className="scroll-mt-32 rounded-lg bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-4 flex flex-wrap items-center justify-between gap-3"
       >
-        <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-          Setup file and another surface
-        </h2>
-        <div className="flex flex-wrap items-center gap-gutter-md">
-          <button
-            type="button"
-            onClick={() => {
-              downloadJsonFile(`aihq-${role}-setup.json`, setupPayload);
-              onNotify('Exported portable setup JSON (private inputs omitted).');
-            }}
-            className="px-gutter-lg py-2 rounded-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-body text-label-md font-medium hover:opacity-90 cursor-pointer"
-          >
-            Export setup
-          </button>
-          <button
-            type="button"
-            onClick={() => setupFileRef.current?.click()}
-            className="px-gutter-lg py-2 rounded-md border border-light-outline dark:border-dark-outline font-body text-label-md font-medium hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
-          >
-            Open a saved setup
-          </button>
+        <div>
+          <h2 className="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface">
+            Continue on another surface
+          </h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Save this setup to the Profile library to reuse across projects, or copy the JSON payload below.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('profiles')}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface hover:border-light-primary cursor-pointer"
+        >
+          <Icon name="wb:profiles" size="xs" />
+          <span>Open Profiles library</span>
+        </button>
       </section>
 
-      <FoldRegion id="reuse-plan-inputs" title="Plan inputs" subtitle="Exact JSON payload passed to Core plan.">
-        <pre className="p-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm overflow-x-auto">
+      <FoldRegion
+        id="reuse-plan-inputs"
+        title="Plan inputs JSON"
+        subtitle="Exact portable payload passed to Core plan (private inputs omitted)."
+        icon="wb:diagnostics"
+      >
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => copyText(JSON.stringify(setupPayload, null, 2), 'setup JSON')}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm hover:border-light-primary cursor-pointer"
+          >
+            <Icon name="copy" size="xs" />
+            <span>Copy JSON</span>
+          </button>
+        </div>
+        <pre className="p-3 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm overflow-x-auto max-h-80">
           {JSON.stringify(setupPayload, null, 2)}
         </pre>
       </FoldRegion>
 
-      <FoldRegion id="reuse-declaration" title="Workspace declaration" subtitle="Inspect a local declaration file.">
+      <FoldRegion
+        id="reuse-declaration"
+        title="Workspace declaration"
+        subtitle="Inspect and validate a local JSON, YAML, or TOML declaration file."
+        icon="description"
+      >
         <input
+          ref={declarationFileRef}
           type="file"
           accept=".json,.yaml,.yml,.toml,.txt"
           onChange={(e) => {
             const f = e.target.files?.[0];
+            e.target.value = '';
             if (!f) return;
             const r = new FileReader();
-            r.onload = () => setDeclarationPreview(`${f.name}:\n${String(r.result).slice(0, 800)}`);
+            r.onload = () => {
+              const check = validateDeclarationContent(f.name, String(r.result ?? ''));
+              if (!check.ok || !check.value) {
+                setDeclarationError(check.error ?? 'Could not validate declaration file.');
+                setDeclarationPreview(null);
+                return;
+              }
+              setDeclarationError(null);
+              setDeclarationPreview(`${f.name}:\n${check.value}`);
+              onNotify(`Validated declaration file "${f.name}".`);
+            };
             r.readAsText(f);
-            e.target.value = '';
           }}
-          className="font-body text-body-sm"
+          className="hidden"
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => declarationFileRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-high font-body text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high cursor-pointer"
+          >
+            <Icon name="upload" size="xs" />
+            <span>Choose declaration file (.json, .yaml, .toml)</span>
+          </button>
+        </div>
+        {declarationError && (
+          <p className="font-body text-body-sm text-light-error dark:text-dark-error">
+            {declarationError}
+          </p>
+        )}
         {declarationPreview && (
-          <pre className="p-gutter-md rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-body-sm whitespace-pre-wrap">
+          <pre className="p-3 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant font-mono text-label-sm whitespace-pre-wrap">
             {declarationPreview}
           </pre>
         )}
